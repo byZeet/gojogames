@@ -1,65 +1,57 @@
-'use client';
-
-import { Inter } from "next/font/google";
-import { ClerkProvider } from '@clerk/nextjs';
+import React from "react";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { isClerkConfigured } from "@/lib/auth-config";
+import { AppProviders } from "@/context/StoreContext";
+import { metadata as siteMetadata } from "./metadata";
 import "./globals.css";
-import React, { useState, useEffect } from 'react';
-import Loader from '../components/Loader/Loader'; // Asegúrate de ajustar la ruta correctamente
-import { metadata } from './metadata'; // Importar los metadatos
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+export const metadata = siteMetadata;
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [isLoading, setIsLoading] = useState(true);
+  const clerkEnabled = isClerkConfigured();
 
-  useEffect(() => {
-    const loadData = async () => {
-      // Simular carga de datos
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setIsLoading(false);
-    };
+  const content = (
+    <html
+      lang="es"
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans text-[15px] leading-relaxed bg-[#111113] text-[#F2F2F4] antialiased">
+        <AppProviders clerkEnabled={clerkEnabled}>{children}</AppProviders>
+        <SpeedInsights />
+      </body>
+    </html>
+  );
 
-    loadData();
-  }, []);
-
-  const title = metadata.title || "Default Title";
-  const description = metadata.description || "Default Description";
-
-  if (isLoading) {
-    return (
-      <html lang="en">
-        <head>
-          <meta charSet="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>{String(title)}</title>
-          <meta name="description" content={String(description)} />
-        </head>
-        <body className={`${inter.className} text-base`}>
-          <div className="flex items-center justify-center min-h-screen">
-            <Loader />
-          </div>
-        </body>
-      </html>
-    );
+  if (clerkEnabled) {
+    return <ClerkProvider>{content}</ClerkProvider>;
   }
 
-  return (
-    <ClerkProvider>
-      <html lang="en">
-        <head>
-          <meta charSet="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>{String(title)}</title>
-          <meta name="description" content={String(description)} />
-        </head>
-        <body className={`${inter.className} text-base`}>
-          {children}
-        </body>
-      </html>
-    </ClerkProvider>
-  );
+  return content;
 }

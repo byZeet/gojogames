@@ -1,37 +1,14 @@
-import { mongoConnect } from '@/lib/connection';
-import Juego from '@/lib/models/juego.model';
-import { Juego as JuegoType } from '@/types';
-import { notFound } from 'next/navigation';
-import Image from 'next/image';
-import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import './GamesStyle.scss';
+import React, { cache } from "react";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { getJuegoById, getJuegosSugeridos } from "@/lib/actions/juegos.actions";
+import SuggestionsSlider from "@/components/SuggestionsSlider/SuggestionsSlider";
+import GameDetailActions from "./GameDetailActions";
+import GameDetailGallery from "./GameDetailGallery";
 
-import controller from '../../../../public/assets/icons/controller-svgrepo-com.svg';
-import arrowleft from '../../../../public/assets/icons/arrow-prev-small-svgrepo-com.svg';
-
-import type { Metadata } from 'next';
-
-const SuggestionsSlider = dynamic(() => import('../../../../components/SuggestionsSlider/SuggestionsSlider'), { ssr: false });
-
-export async function generateMetadata({ params }: GamePageProps): Promise<Metadata> {
-  const { id } = params;
-  await mongoConnect();
-
-  const game: JuegoType | null = await Juego.findById(id).lean();
-  if (!game) {
-    return notFound();
-  }
-
-  const title = game.oferta_aplicada 
-    ? `Ahorra un ${((game.precio_original - game.precio) / game.precio_original * 100).toFixed(0)}% en ${game.titulo}` 
-    : game.titulo;
-
-  return {
-    title,
-    description: game.descripcion,
-  };
-}
+const getCachedGame = cache(async (id: string) => getJuegoById(id));
 
 interface GamePageProps {
   params: {
@@ -39,107 +16,149 @@ interface GamePageProps {
   };
 }
 
-export default async function GamePage({ params }: GamePageProps) {
-  const { id } = params;
-  await mongoConnect();
-
-  const game: JuegoType | null = await Juego.findById(id).lean();
-
+export async function generateMetadata({ params }: GamePageProps): Promise<Metadata> {
+  const game = await getCachedGame(params.id);
   if (!game) {
-    return notFound();
+    return {
+      title: "Juego no encontrado",
+    };
   }
 
-  // Obtener cinco juegos sugeridos
-  const suggestedGames: JuegoType[] = await Juego.find({ _id: { $ne: id } }).limit(25).lean();
+  const discount =
+    game.oferta_aplicada && game.precio_original > 0
+      ? Math.round(((game.precio_original - game.precio) / game.precio_original) * 100)
+      : 0;
+
+  const title =
+    discount > 0 ? `Ahorra un ${discount}% en ${game.titulo}` : game.titulo;
+
+  return {
+    title,
+    description: game.descripcion,
+  };
+}
+
+export default async function GamePage({ params }: GamePageProps) {
+  const game = await getCachedGame(params.id);
+
+  if (!game) {
+    notFound();
+  }
+
+  const suggestedGames = await getJuegosSugeridos(game._id, 12);
 
   return (
-    <div className="min-h-screen bg-[#151515] text-white flex justify-center items-center py-20 px-4">
-      <div className="w-full md:w-11/12 pt-8 lg:w-4/5 flex flex-col">
-        <div className="mb-6 flex justify-start ml-6">
-          <Link href="/" className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-[18px] flex items-center gap-2">
-            <Image src={arrowleft} alt="Volver atrás" width={18} height={18} />
-            <span>Volver atrás</span>
+    <main className="min-h-screen bg-[#111113] text-[#F2F2F4] pt-24 pb-16 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-[1280px] mx-auto space-y-8">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-sm text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+            <span>Volver a la tienda</span>
           </Link>
         </div>
-        <div className="flex flex-col lg:flex-row p-3 md:p-5 rounded-lg bg-[#202020] shadow-lg">
-          <div className="lg:w-1/2 flex flex-col items-center mb-3 lg:mb-0">
-            <img className="w-full h-auto rounded-lg mb-3 max-h-[400px]" src={game.foto} alt={game.titulo} />
-            <div className="grid grid-cols-3 gap-3 mt-3">
-              {game.imagenes && game.imagenes.map((imagen, index) => (
-                <img key={index} className="w-full h-auto rounded-lg max-h-[160px]" src={imagen} alt={`${game.titulo} ${index + 1}`} />
-              ))}
-            </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-5 sm:p-6 rounded-2xl bg-[#18181B] border border-white/[0.08]">
+          <div className="lg:col-span-7">
+            <GameDetailGallery
+              title={game.titulo}
+              mainImage={game.foto}
+              screenshots={game.imagenes}
+            />
           </div>
-          <div className="lg:w-1/2 lg:ml-3 flex flex-col justify-between">
-            <div>
-              <h1 className="text-lg lg:text-xl font-bold mb-2 lg:mb-3">{game.titulo}</h1>
-              <p className="text-sm lg:text-md mb-1 lg:mb-2">{game.genero}</p>
+
+          <div className="lg:col-span-5 flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-mono text-[#71717A]">{game.genero}</p>
+                <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#F2F2F4] mt-1">
+                  {game.titulo}
+                </h1>
+              </div>
+
               {game.fecha ? (
-                <p className="text-md lg:text-lg font-semibold mb-2 lg:mb-3">Próximamente</p>
-              ) : (
-                <>
-                  {game.oferta_aplicada ? (
-                    <div className="flex items-center mb-2 lg:mb-3">
-                      <p className="text-md lg:text-lg font-semibold text-green-500">{game.precio}€</p>
-                      <p className="text-md lg:text-lg font-semibold line-through ml-2">{game.precio_original}€</p>
-                      <p className="text-xs lg:text-sm ml-3 text-yellow-500">({game.tiempo_restante})</p>
-                    </div>
-                  ) : (
-                    <p className="text-md lg:text-lg font-semibold mb-2 lg:mb-3">{game.precio}€</p>
+                <div className="flex items-center gap-2 text-sm font-mono text-[#EAB308]">
+                  <Calendar className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Lanzamiento: {game.fecha}</span>
+                </div>
+              ) : game.oferta_aplicada ? (
+                <div className="flex items-baseline flex-wrap gap-2.5 font-mono tabular-nums">
+                  <span className="text-3xl font-medium text-[#4CC38A]">
+                    {game.precio.toFixed(2)}€
+                  </span>
+                  {game.precio_original > game.precio && (
+                    <span className="text-base text-[#71717A] line-through">
+                      {game.precio_original.toFixed(2)}€
+                    </span>
                   )}
-                </>
+                  <span className="px-2 py-0.5 rounded-md bg-[#3B82F6] text-white text-xs font-medium">
+                    -{game.oferta_aplicada}%
+                  </span>
+                  {game.tiempo_restante && (
+                    <span className="inline-flex items-center gap-1 text-xs text-[#EAB308]">
+                      <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      {game.tiempo_restante}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="font-mono text-3xl font-medium tabular-nums text-[#F2F2F4]">
+                  {game.precio.toFixed(2)}€
+                </p>
               )}
-              {game.fecha && (
-                <p className="text-xs lg:text-sm mb-2">Fecha: {game.fecha}</p>
-              )}
-              <div className="flex flex-wrap gap-1 mb-3">
-                {game.demo_disponible && (
-                  <span className="badge badge-outline p-2 text-[#84FF82]">Demo Disponible</span>
-                )}
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 {!game.fecha && (
-                  <>
-                    {game.stock ? (
-                      <span className="badge badge-outline p-2 text-[#3fff3c]">Stock</span>
-                    ) : (
-                      <span className="badge badge-outline p-2 text-[#ff3c3c]">Sin Stock</span>
-                    )}
-                  </>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
+                      game.stock
+                        ? "bg-[#4CC38A]/10 border-[#4CC38A]/25 text-[#4CC38A]"
+                        : "bg-[#E5484D]/10 border-[#E5484D]/25 text-[#E5484D]"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        game.stock ? "bg-[#4CC38A]" : "bg-[#E5484D]"
+                      }`}
+                    />
+                    {game.stock ? "En stock" : "Sin stock"}
+                  </span>
+                )}
+                {game.demo_disponible && (
+                  <span className="px-2.5 py-1 rounded-md bg-[#222226] border border-white/[0.08] text-[#D4D4D8]">
+                    Demo disponible
+                  </span>
                 )}
                 {game.dlc && (
-                  <span className="badge badge-outline p-2 text-[#7D7D7D]">DLC Disponible</span>
+                  <span className="px-2.5 py-1 rounded-md bg-[#222226] border border-white/[0.08] text-[#D4D4D8]">
+                    DLC disponible
+                  </span>
                 )}
               </div>
-              <h2 className="text-lg font-semibold mb-2">Acerca de</h2>
-              <p className="text-xs lg:text-sm mb-3">{game.descripcion}</p>
+
+              <div className="pt-2 space-y-1.5">
+                <h2 className="text-sm font-medium text-[#F2F2F4]">Acerca de</h2>
+                <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                  {game.descripcion || "Sin descripción disponible."}
+                </p>
+              </div>
             </div>
-            <div className="flex justify-center gap-2 mt-3">
-              {game.demo_disponible && (
-                <button className="w-1/2 h-12 bg-green-600 hover:bg-green-700 text-white font-bold py-1 px-3 rounded-[18px] flex items-center justify-center gap-2">
-                  <Image src={controller} alt="Añadir al Carrito" width={20} height={20} />
-                  <span className="truncate">Jugar Demo</span>
-                </button>
-              )}
-              <label className="w-1/2 h-12 bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-2 rounded-[18px] flex items-center justify-center gap-1 sm:gap-2 ui-bookmark-game cursor-pointer">
-                <input type="checkbox" className="hidden" />
-                <div className="bookmark-game">
-                  <svg viewBox="0 0 16 16" className="bi bi-heart-fill" height="20" width="20" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                      d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
-                      fillRule="evenodd"
-                    ></path>
-                  </svg>
-                </div>
-                <span className="truncate">Añadir a Favoritos</span>
-              </label>
-            </div>
+
+            <GameDetailActions game={game} />
           </div>
         </div>
-        {/* Slider de sugerencias */}
-        <div className="mt-10">
-          <h2 className="text-lg font-semibold mb-4">Sugerencias</h2>
-          <SuggestionsSlider games={suggestedGames} />
-        </div>
+
+        {suggestedGames.length > 0 && (
+          <section className="pt-4 space-y-4">
+            <h2 className="font-display text-xl font-medium text-[#F2F2F4]">
+              También te puede interesar
+            </h2>
+            <SuggestionsSlider games={suggestedGames} />
+          </section>
+        )}
       </div>
-    </div>
+    </main>
   );
 }

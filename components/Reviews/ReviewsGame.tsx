@@ -1,179 +1,201 @@
-'use client'
+"use client";
 
-import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faShare } from '@fortawesome/free-solid-svg-icons';
-import './ReviewsGame.scss'
-import Image from 'next/image';
-import Image1 from '../../public/assets/img/Card_Image_1.webp'
-import Image2 from '../../public/assets/img/Card_Image_2.webp'
-import Image3 from '../../public/assets/img/Card_Image_3.webp'
-import Image4 from '../../public/assets/img/Card_Image_4.webp'
-import Image5 from '../../public/assets/img/Card_Image_5.webp'
+import React, { useState } from "react";
+import Image, { StaticImageData } from "next/image";
+import { Share2, Star } from "lucide-react";
+import { useStore } from "@/context/StoreContext";
+import Image1 from "../../public/assets/img/Card_Image_1.webp";
+import Image2 from "../../public/assets/img/Card_Image_2.webp";
+import Image3 from "../../public/assets/img/Card_Image_3.webp";
+import Image4 from "../../public/assets/img/Card_Image_4.webp";
+import Image5 from "../../public/assets/img/Card_Image_5.webp";
+
+interface ReviewItem {
+  id: string;
+  author: string;
+  game: string;
+  rating: number;
+  comment: string;
+  date: string;
+  relativeTime: string;
+  avatar: StaticImageData;
+}
+
+const REVIEWS: ReviewItem[] = [
+  {
+    id: "rev-1",
+    author: "DJPalos",
+    game: "FIFA 22",
+    rating: 4,
+    comment: "Clave recibida al instante y sin problemas al activar en la cuenta.",
+    date: "Feb 11",
+    relativeTime: "hace 42 min",
+    avatar: Image2,
+  },
+  {
+    id: "rev-2",
+    author: "MrBossFTW",
+    game: "Minecraft Edición Microsoft",
+    rating: 5,
+    comment: "Excelente juego y excelente servicio, volveré a comprar aquí.",
+    date: "Feb 10",
+    relativeTime: "hace 10 min",
+    avatar: Image1,
+  },
+  {
+    id: "rev-3",
+    author: "Papimiauw",
+    game: "Celeste",
+    rating: 5,
+    comment: "Como siempre, rápidos y efectivos. Muy recomendable para indies.",
+    date: "Mar 4",
+    relativeTime: "hace 1 h",
+    avatar: Image3,
+  },
+  {
+    id: "rev-4",
+    author: "GatoLoko",
+    game: "V Rising",
+    rating: 4,
+    comment: "Buen descuento respecto a otras tiendas y descarga inmediata.",
+    date: "Feb 10",
+    relativeTime: "hace 33 min",
+    avatar: Image4,
+  },
+  {
+    id: "rev-5",
+    author: "Requeson221",
+    game: "The Witcher 3: Wild Hunt",
+    rating: 5,
+    comment: "Lo tenía en consola y en PC con los DLC incluidos merece mucho la pena.",
+    date: "Feb 16",
+    relativeTime: "hace 41 min",
+    avatar: Image5,
+  },
+];
 
 export const ReviewsGame = () => {
-  return (
-    <main>
-      <div className='footer-container' style={{ backgroundColor: '#1B1B1B' }}>
+  const { notify } = useStore();
+  const [followedAuthors, setFollowedAuthors] = useState<string[]>([]);
 
-        <div className='flex justify-center items-stretch custom-review-container w-full h-fit px-4 md:px-32 pt-10 pb-10'>
-          <div className="flex flex-col md:flex-row gap-5 justify-center">
-            {/* RESEÑAS */}
-            <div className="cards-flex flex flex-col p-5 rounded-2xl bg-[rgba(18,18,18,0.75)] backdrop-blur-lg backdrop-filter backdrop-opacity-70" style={{ width: "100%", maxWidth: "360px" }}>
-              <div className="flex">
-                <div className="flex gap-4">
-                <Image src={Image2} alt='foto-card-1' width={64} height={64} className="rounded-full fit-content"/>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex gap-3 items-center -mt-1">
-                      <p className="font-semibold cursor-pointer text-[#3B82F6]">DJPalos</p>
-                      <p className="text-sm text-[#7c7c7c] cursor-pointer hover:text-[#ff786e]">Seguir</p>
-                    </div>
-                    <div className="font-light text-md text-[#ffffff]">FIFA 22</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-[#FFCD02] text-xl tracking-[2px]">
-                ★★★★
-              </div>
-              <div className="italic mt-2 text-[18px] text-[#ffffff] font-normal">
-                A QUIEN NO LE MOLA ABRIR CAJAS
-              </div>
-              <div className="flex justify-between gap-6 text-[#ffffff] text-[12px] mt-4">
-                <span className="flex items-center cursor-pointer hover:text-[#3B82F6]">
-                  <FontAwesomeIcon icon={faShare} className="mr-1" /> Compartir
-                </span>
-                <span className="cursor-pointer">Feb 11</span>
-                <span className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[8px]"></span>hace 42 minutos
-                </span>
-              </div>
-            </div>
-            {/* RESEÑAS */}
-            <div className="cards-flex flex flex-col p-5 rounded-2xl bg-[rgba(18,18,18,0.75)] backdrop-blur-lg backdrop-filter backdrop-opacity-70" style={{ width: "100%", maxWidth: "360px" }}>
-              <div className="flex">
-                <div className="flex gap-4">
-                  <div>
-                    <Image src={Image1} alt='foto-card-2' width={64} height={64} className="rounded-full fit-content"/>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex gap-3 items-center -mt-1">
-                      <p className="font-semibold cursor-pointer text-[#3B82F6]">MrBossFTW</p>
-                      <p className="text-sm text-[#7c7c7c] cursor-pointer hover:text-[#ff786e]">Seguir</p>
-                    </div>
-                    <div className="font-light text-md text-[#ffffff]">Minecraft Edición Microsoft</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-[#FFCD02] text-xl tracking-[2px]">
-                ★★★★
-              </div>
-              <div className="italic mt-2 text-[18px] text-[#ffffff] font-normal">
-                Excelente juego y excelente servicio
-              </div>
-              <div className="flex justify-between gap-6 text-[#ffffff] text-[12px] mt-4">
-                <span className="flex items-center cursor-pointer hover:text-[#3B82F6]">
-                  <FontAwesomeIcon icon={faShare} className="mr-1" /> Compartir
-                </span>
-                <span className="cursor-pointer">Feb 10</span>
-                <span className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[8px]"></span>hace 10 minutos
-                </span>
-              </div>
-            </div>
-            {/* RESEÑAS */}
-            <div className="cards-flex flex flex-col p-5 rounded-2xl bg-[rgba(18,18,18,0.75)] backdrop-blur-lg backdrop-filter backdrop-opacity-70" style={{ width: "100%", maxWidth: "360px" }}>
-              <div className="flex">
-                <div className="flex gap-4">
-                <Image src={Image3} alt='foto-card-3' width={64} height={64} className="rounded-full fit-content"/>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex gap-3 items-center -mt-1">
-                      <p className="font-semibold cursor-pointer text-[#3B82F6]">Papimiauw</p>
-                      <p className="text-sm text-[#7c7c7c] cursor-pointer hover:text-[#ff786e]">Seguir</p>
-                    </div>
-                    <div className="font-light text-md text-[#ffffff]">Celeste</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-[#FFCD02] text-xl tracking-[2px]">
-                ★★★★
-              </div>
-              <div className="italic mt-2 text-[18px] text-[#ffffff] font-normal">
-                Como siempre, rápidos y efectivos 100% confiable
-              </div>
-              <div className="flex justify-between gap-6 text-[#ffffff] text-[12px] mt-4">
-                <span className="flex items-center cursor-pointer hover:text-[#3B82F6]">
-                  <FontAwesomeIcon icon={faShare} className="mr-1" /> Compartir
-                </span>
-                <span className="cursor-pointer">Mar 4</span>
-                <span className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[8px]"></span>hace 1 h
-                </span>
-              </div>
-            </div>
-            {/* RESEÑAS */}
-            <div className="cards-flex flex flex-col p-5 rounded-2xl bg-[rgba(18,18,18,0.75)] backdrop-blur-lg backdrop-filter backdrop-opacity-70" style={{ width: "100%", maxWidth: "360px" }}>
-              <div className="flex">
-                <div className="flex gap-4">
-                <Image src={Image4} alt='foto-card-4' width={64} height={64} className="rounded-full fit-content"/>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex gap-3 items-center -mt-1">
-                      <p className="font-semibold cursor-pointer text-[#3B82F6]">GatoLoko</p>
-                      <p className="text-sm text-[#7c7c7c] cursor-pointer hover:text-[#ff786e]">Seguir</p>
-                    </div>
-                    <div className="font-light text-md text-[#ffffff]">V Rising</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-[#FFCD02] text-xl tracking-[2px]">
-                ★★★★
-              </div>
-              <div className="italic mt-2 text-[18px] text-[#ffffff] font-normal">
-                Pa k emulaaaaa teniendo estooo lokooo
-              </div>
-              <div className="flex justify-between gap-6 text-[#ffffff] text-[12px] mt-4">
-                <span className="flex items-center cursor-pointer hover:text-[#3B82F6]">
-                  <FontAwesomeIcon icon={faShare} className="mr-1" /> Compartir
-                </span>
-                <span className="cursor-pointer">Feb 10</span>
-                <span className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[8px]"></span>hace 33 minutos
-                </span>
-              </div>
-            </div>
-            {/* RESEÑAS */}
-            <div className="cards-flex flex flex-col p-5 rounded-2xl bg-[rgba(18,18,18,0.75)] backdrop-blur-lg backdrop-filter backdrop-opacity-70" style={{ width: "100%", maxWidth: "360px" }}>
-              <div className="flex">
-                <div className="flex gap-4">
-                <Image src={Image5} alt='foto-card-5' width={64} height={64} className="rounded-full fit-content"/>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex gap-3 items-center -mt-1">
-                      <p className="font-semibold cursor-pointer text-[#3B82F6]">Requeson221</p>
-                      <p className="text-sm text-[#7c7c7c] cursor-pointer hover:text-[#ff786e]">Seguir</p>
-                    </div>
-                    <div className="font-light text-md text-[#ffffff]">The Witcher 3: Wild Hunt</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-[#FFCD02] text-xl tracking-[2px]">
-                ★★★★
-              </div>
-              <div className="italic mt-2 text-[18px] text-[#ffffff] font-normal">
-                Juegazooooooo lo tenia pa la play y ahora en pc
-              </div>
-              <div className="flex justify-between gap-6 text-[#ffffff] text-[12px] mt-4">
-                <span className="flex items-center cursor-pointer hover:text-[#3B82F6]">
-                  <FontAwesomeIcon icon={faShare} className="mr-1" /> Compartir
-                </span>
-                <span className="cursor-pointer">Feb 16</span>
-                <span className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[8px]"></span>hace 41 minutos
-                </span>
-              </div>
-            </div>
-          </div>
+  const toggleFollow = (author: string) => {
+    setFollowedAuthors((prev) => {
+      const following = prev.includes(author);
+      notify(
+        following ? `Has dejado de seguir a ${author}` : `Ahora sigues a ${author}`,
+        following ? "info" : "success"
+      );
+      return following
+        ? prev.filter((name) => name !== author)
+        : [...prev, author];
+    });
+  };
+
+  const handleShare = async (review: ReviewItem) => {
+    const shareText = `${review.author} sobre ${review.game}: "${review.comment}"`;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareText);
+        notify("Reseña copiada al portapapeles", "success");
+        return;
+      }
+    } catch {
+      // Fallback
+    }
+    notify("Reseña lista para compartir", "info");
+  };
+
+  return (
+    <section
+      aria-label="Reseñas de la comunidad"
+      className="cv-auto w-full border-y border-white/[0.06] bg-[#151518]"
+    >
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14">
+        <div className="mb-6">
+          <h2 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.015em] text-[#F2F2F4]">
+            Reseñas de jugadores
+          </h2>
+          <p className="text-sm text-[#71717A] mt-1">
+            Opiniones verificadas de compras recientes en la tienda
+          </p>
         </div>
 
+        <div className="flex lg:grid lg:grid-cols-5 gap-4 overflow-x-auto lg:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 lg:pb-0">
+          {REVIEWS.map((review) => {
+            const isFollowing = followedAuthors.includes(review.author);
+            return (
+              <article
+                key={review.id}
+                className="min-w-[260px] lg:min-w-0 snap-start rounded-2xl bg-[#18181B] border border-white/[0.08] p-4 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <Image
+                      src={review.avatar}
+                      alt={review.author}
+                      width={40}
+                      height={40}
+                      className="rounded-full object-cover w-10 h-10 shrink-0 border border-white/[0.08]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium text-[#F2F2F4] truncate">
+                          {review.author}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => toggleFollow(review.author)}
+                          className={`text-xs transition-colors shrink-0 ${
+                            isFollowing
+                              ? "text-[#4CC38A]"
+                              : "text-[#71717A] hover:text-[#F2F2F4]"
+                          }`}
+                        >
+                          {isFollowing ? "Siguiendo" : "Seguir"}
+                        </button>
+                      </div>
+                      <p className="text-xs text-[#71717A] truncate">{review.game}</p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-0.5 text-[#EAB308]"
+                    aria-label={`${review.rating} de 5 estrellas`}
+                  >
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <Star
+                        key={idx}
+                        className={`w-3.5 h-3.5 ${
+                          idx < review.rating
+                            ? "fill-[#EAB308] text-[#EAB308]"
+                            : "text-[#2C2C32]"
+                        }`}
+                        strokeWidth={1.5}
+                      />
+                    ))}
+                  </div>
+
+                  <p className="text-sm text-[#D4D4D8] leading-relaxed">
+                    {review.comment}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-3 border-t border-white/[0.06] text-xs text-[#71717A]">
+                  <button
+                    type="button"
+                    onClick={() => handleShare(review)}
+                    className="inline-flex items-center gap-1.5 hover:text-[#F2F2F4] transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Compartir</span>
+                  </button>
+                  <span className="font-mono tabular-nums">{review.date}</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
-    </main>
-  )
-}
+    </section>
+  );
+};

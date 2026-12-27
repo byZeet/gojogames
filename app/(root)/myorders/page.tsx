@@ -1,137 +1,243 @@
-'use client';
-import React, { useState, useEffect } from 'react';
-import { useUser } from '@clerk/nextjs';
-import { getOrdersByClerkId } from '../../../lib/actions/orders.actions';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import Link from 'next/link';
-import Image from 'next/image';
-import arrowleft from '../../../public/assets/icons/arrow-prev-small-svgrepo-com.svg'; // Asegúrate de tener la ruta correcta para la imagen
-import './Orders.scss';
+"use client";
 
-const formatPrice = (num: number) => {
-  return num.toFixed(2);
-};
+import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, Download, Package } from "lucide-react";
+import { getOrdersByClerkId } from "@/lib/actions/orders.actions";
+import { useStore } from "@/context/StoreContext";
+import Loader from "@/components/Loader/Loader";
+import { Order } from "@/types";
 
-const generateInvoice = (order: any) => {
-  const doc = new jsPDF();
+const formatPrice = (num: number) => Number(num || 0).toFixed(2);
 
-  // Add header
-  doc.setFontSize(18);
-  doc.text('GojoGames', 10, 10);
-  doc.setFontSize(12);
-  doc.text(`Pedido #${order._id}`, 10, 20);
-  doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 10, 30);
-
-  // Add table with order items
-  const tableColumn = ["Juego", "Cantidad", "Precio Unitario", "Total"];
-  const tableRows: any[] = [];
-
-  order.compra_juego.forEach((juego: any) => {
-    const juegoData = [
-      juego.titulo,
-      juego.cantidad,
-      `${formatPrice(juego.precio)}€`,
-      `${formatPrice(juego.precio * juego.cantidad)}€`
-    ];
-    tableRows.push(juegoData);
-  });
-
-  (doc as any).autoTable({
-    head: [tableColumn],
-    body: tableRows,
-    startY: 40,
-    theme: 'grid',
-    styles: { halign: 'center' },
-    headStyles: { fillColor: [22, 160, 133] }
-  });
-
-  // Add total
-  const total = formatPrice(order.compra_juego.reduce((total: number, juego: any) => total + (juego.precio * juego.cantidad), 0));
-  doc.setFontSize(12);
-  doc.text(`Total: ${total}€`, 10, (doc as any).autoTable.previous.finalY + 10);
-  
-  doc.save(`Factura_${order._id}.pdf`);
+const formatDate = (dateStr?: string) => {
+  const date = dateStr ? new Date(dateStr) : new Date();
+  return Number.isNaN(date.getTime())
+    ? new Date().toLocaleDateString("es-ES")
+    : date.toLocaleDateString("es-ES");
 };
 
 const Orders = () => {
-  const { user } = useUser();
-  const clerkId = user?.id || '';
-  const [orders, setOrders] = useState<any[]>([]);
+  const { userId, isLoaded, demoOrders, notify } = useStore();
+  const [dbOrders, setDbOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const generateInvoice = async (order: Order) => {
+    try {
+      const { default: jsPDF } = await import("jspdf");
+      await import("jspdf-autotable");
+
+      const doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("GojoGames", 14, 16);
+      doc.setFontSize(11);
+      doc.text(`Pedido #${order._id}`, 14, 25);
+      doc.text(`Fecha: ${formatDate(order.createdAt)}`, 14, 32);
+
+      const tableColumn = ["Juego", "Cantidad", "Precio unitario", "Total"];
+      const tableRows = (order.compra_juego || []).map((juego) => [
+        juego.titulo,
+        String(juego.cantidad),
+        `${formatPrice(juego.precio)}€`,
+        `${formatPrice(juego.precio * juego.cantidad)}€`,
+      ]);
+
+      (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 40,
+        theme: "grid",
+        styles: { halign: "center" },
+        headStyles: { fillColor: [59, 130, 246] },
+      });
+
+      const total = formatPrice(
+        (order.compra_juego || []).reduce(
+          (sum, juego) => sum + juego.precio * juego.cantidad,
+          0
+        )
+      );
+      const finalY =
+        (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
+          ?.finalY ?? 70;
+      doc.setFontSize(12);
+      doc.text(`Total: ${total}€`, 14, finalY + 12);
+
+      doc.save(`Factura_${order._id}.pdf`);
+      notify("Factura descargada", "success");
+    } catch (error) {
+      console.error("Error generando factura:", error);
+      notify("No se pudo generar la factura PDF", "error");
+    }
+  };
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchOrders = async () => {
-      if (!clerkId) return;
+      if (!isLoaded) return;
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
       try {
-        const userOrders = await getOrdersByClerkId(clerkId);
-        setOrders(userOrders);
+        const userOrders = await getOrdersByClerkId(userId);
+        if (!cancelled) {
+          setDbOrders(Array.isArray(userOrders) ? userOrders : []);
+        }
       } catch (error) {
         console.error(error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchOrders();
-  }, [clerkId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isLoaded]);
+
+  const orders = useMemo(() => {
+    const merged = [...demoOrders, ...dbOrders];
+    const seen = new Set<string>();
+    return merged.filter((order) => {
+      if (seen.has(order._id)) return false;
+      seen.add(order._id);
+      return true;
+    });
+  }, [demoOrders, dbOrders]);
 
   return (
-    <main className="min-h-screen bg-[#151515] py-20">
-      <div className="flex justify-center py-8 px-4">
-        <div className="w-full max-w-[1500px]">
-          <div className="mb-4 flex justify-start custom-margin-button-games">
-            <Link href="/" className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-[20px] flex items-center gap-2">
-              <Image src={arrowleft} alt="Volver atrás" width={20} height={20} />
-              <span>Volver atrás</span>
+    <main className="min-h-screen bg-[#111113] pt-24 pb-16 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-[1100px] mx-auto space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-sm text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+            <span>Volver a la tienda</span>
+          </Link>
+        </div>
+
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#F2F2F4]">
+            Mis pedidos
+          </h1>
+          <p className="text-sm text-[#71717A] mt-1">
+            Historial de compras y facturas descargables en PDF
+          </p>
+        </div>
+
+        {loading ? (
+          <Loader fullScreen={false} />
+        ) : orders.length === 0 ? (
+          <div className="rounded-2xl bg-[#18181B] border border-white/[0.08] p-12 text-center space-y-4">
+            <Package className="w-10 h-10 text-[#71717A] mx-auto" strokeWidth={1.5} />
+            <div className="space-y-1">
+              <p className="text-base font-medium text-[#F2F2F4]">
+                Todavía no tienes pedidos
+              </p>
+              <p className="text-sm text-[#71717A]">
+                Añade algún juego al carrito para ver tu historial aquí.
+              </p>
+            </div>
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#F2F2F4] hover:bg-white text-[#111113] text-sm font-medium transition-colors"
+            >
+              Explorar catálogo
             </Link>
           </div>
-          <h2 className="text-2xl font-semibold mb-4 text-white">Mis Pedidos</h2>
-          {orders.length === 0 ? (
-            <p className="custom-subtext-orders">No tienes pedidos aún.</p>
-          ) : (
-            orders.map((order, index) => (
-              <div 
-                key={index} 
-                className="order-container bg-[#202020] p-4 md:p-6 rounded-lg mb-6 text-white relative shadow-md hover:outline hover:outline-blue-500 fade-outline"
-              >
-                <div className="absolute top-0 right-0 bg-[#00dd3b2d] text-lime-500 px-2 py-1 rounded">Completado</div>
-                {order.compra_juego.map((juego: any, i: number) => (
-                  <div key={i}>
-                    <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-4 mt-4">
-                      <img className="w-full md:w-44 h-auto rounded" src={juego.foto} alt={juego.titulo} />
-                      <div className="flex-1 text-center md:text-left">
-                        <h3 className="text-xl font-bold">{juego.titulo}</h3>
-                        <p className="mt-1 custom-subtext-orders">Nº de copias {juego.cantidad}</p>
-                      </div>
-                      <div className="ml-auto">
-                        <p className="text-xl font-semibold">{formatPrice(juego.precio * juego.cantidad)}€</p>
-                      </div>
+        ) : (
+          <div className="space-y-4">
+            {orders.map((order) => {
+              const items = order.compra_juego || [];
+              const total = items.reduce(
+                (acc, juego) => acc + juego.precio * juego.cantidad,
+                0
+              );
+
+              return (
+                <article
+                  key={order._id}
+                  className="rounded-2xl bg-[#18181B] border border-white/[0.08] overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-white/[0.06] bg-[#151518]">
+                    <div className="flex items-center gap-3 text-xs font-mono text-[#A1A1AA] tabular-nums">
+                      <span>#{order._id}</span>
+                      <span className="text-white/20">·</span>
+                      <span>{formatDate(order.createdAt)}</span>
                     </div>
-                    {i < order.compra_juego.length - 1 && <hr className="my-4 custom-hr-orders" />}
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#4CC38A]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A]" />
+                      Completado
+                    </span>
                   </div>
-                ))}
-                <hr className="my-4 custom-hr2-orders" />
-                <div className="flex justify-between items-center">
-                  <p className='custom-subtext-orders'>Impuesto (0.00%):</p>
-                  <p>0.00€</p>
-                </div>
-                <div className="flex justify-between items-center">
-                  <p className="text-xl font-bold">Total:</p>
-                  <p className="text-xl font-bold">
-                    {formatPrice(order.compra_juego.reduce((total: number, juego: any) => total + (juego.precio * juego.cantidad), 0))}€
-                  </p>
-                </div>
-                <div className="mt-4 flex justify-between items-center">
-                  <p className="text-sm custom-subtext-orders">Pedido #{order._id}</p>
-                  <button 
-                    onClick={() => generateInvoice(order)} 
-                    className="text-blue-500"
-                  >
-                    Descargar factura
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+
+                  <div className="divide-y divide-white/[0.06]">
+                    {items.map((juego, i) => (
+                      <div
+                        key={`${order._id}-${juego.titulo}-${i}`}
+                        className="flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-4"
+                      >
+                        <div className="relative w-full sm:w-32 aspect-video rounded-lg overflow-hidden bg-[#222226] shrink-0">
+                          <Image
+                            src={juego.foto}
+                            alt={juego.titulo}
+                            fill
+                            sizes="128px"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h2 className="text-base font-medium text-[#F2F2F4] truncate">
+                            {juego.titulo}
+                          </h2>
+                          <p className="text-xs font-mono text-[#71717A] mt-0.5 tabular-nums">
+                            {juego.cantidad} × {formatPrice(juego.precio)}€
+                          </p>
+                        </div>
+                        <p className="font-mono text-base font-medium tabular-nums text-[#F2F2F4] sm:text-right">
+                          {formatPrice(juego.precio * juego.cantidad)}€
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="px-5 py-4 border-t border-white/[0.06] bg-[#151518] flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-baseline gap-4">
+                      <span className="text-xs text-[#71717A]">
+                        Impuestos (0.00%): 0.00€
+                      </span>
+                      <span className="text-sm text-[#A1A1AA]">
+                        Total:{" "}
+                        <strong className="font-mono text-base font-medium tabular-nums text-[#F2F2F4]">
+                          {formatPrice(total)}€
+                        </strong>
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => generateInvoice(order)}
+                      className="h-9 px-3.5 rounded-lg bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-xs font-medium text-[#F2F2F4] inline-flex items-center gap-2 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#3B82F6]" strokeWidth={1.75} />
+                      <span>Descargar factura PDF</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </main>
   );

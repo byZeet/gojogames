@@ -1,417 +1,534 @@
-'use client'
-import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { UserButton, useUser, useClerk } from '@clerk/nextjs';
-import Image from 'next/image';
-import gojogameslogo from '../../public/assets/img/gojogameslogo.svg';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes, faTrash, faPlus, faMinus, faShoppingCart, faCheckCircle, faCreditCard, faClipboardList } from '@fortawesome/free-solid-svg-icons';
-import { getJuegosBuscar } from '@/lib/actions/juegos.actions';
-import { createOrders } from '@/lib/actions/orders.actions';
-import search from '../../public/assets/icons/search-svgrepo-com.svg';
-import deleteicon from '../../public/assets/icons/delete-svgrepo-com.svg';
-import { toast } from 'react-toastify';
-import './Navbar.scss';
+"use client";
 
-interface Juego {
-  _id: string;
-  titulo: string;
-  genero: string;
-  precio: number;
-  foto: string;
-  tiempo_restante: string;
-  fecha?: string;
-  oferta: boolean;
-  precio_original: number;
-}
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { UserButton } from "@clerk/nextjs";
+import {
+  Search,
+  X,
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  CreditCard,
+  ClipboardList,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
+import { getJuegosBuscar } from "@/lib/actions/juegos.actions";
+import { createOrders } from "@/lib/actions/orders.actions";
+import { useStore } from "@/context/StoreContext";
+import { Juego } from "@/types";
+import gojogameslogo from "../../public/assets/img/gojogameslogo.svg";
 
-interface CartItem extends Juego {
-  cantidad: number;
-}
+const NAV_LINKS = [
+  { href: "/#tendencias", label: "Tendencias" },
+  { href: "/#ofertas", label: "Ofertas" },
+  { href: "/#proximos", label: "Próximos" },
+  { href: "/#beta", label: "Beta" },
+  { href: "/#categorias", label: "Categorías" },
+];
 
 export default function Navbar() {
-  const [isTop, setIsTop] = useState(true);
+  const {
+    userId,
+    isSignedIn,
+    isDemoMode,
+    clerkEnabled,
+    cartItems,
+    cartCount,
+    cartTotal,
+    removeFromCart,
+    increaseQuantity,
+    decreaseQuantity,
+    clearCart,
+    addDemoOrder,
+    notify,
+  } = useStore();
+
+  const [isScrolled, setIsScrolled] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [showSettings, setShowSettings] = useState(true);
   const [juegosEncontrados, setJuegosEncontrados] = useState<Juego[]>([]);
-  const [isMobile, setIsMobile] = useState(false);
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const { user } = useUser();
-  const clerkId = user?.id || ''; // Asegurarse de que clerkId es un string
-  const [isClient, setIsClient] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
-  const { signOut } = useClerk();
+
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const cartRef = useRef<HTMLDivElement>(null);
+  const searchRequestId = useRef(0);
+  const paymentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setIsClient(true);
-    function handleScroll() {
-      const scrolled = window.scrollY;
-      setIsTop(scrolled === 0);
-    }
-
-    function handleResize() {
-      setIsMobile(window.innerWidth <= 768);
-    }
-
-    window.addEventListener('scroll', handleScroll);
-    window.addEventListener('resize', handleResize);
-    handleResize();
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
-    };
+    const handleScroll = () => setIsScrolled(window.scrollY > 12);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  useEffect(() => {
-    if (isClient) {
-      const storedCartItems = JSON.parse(localStorage.getItem('cart') || '[]') as CartItem[];
-      setCartItems(storedCartItems);
-      window.addEventListener('storage', syncCartFromLocalStorage);
-    }
-    return () => {
-      window.removeEventListener('storage', syncCartFromLocalStorage);
-    };
-  }, [isClient]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
+      const target = event.target as Node;
+      if (cartRef.current && !cartRef.current.contains(target)) {
+        setIsCartOpen(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setSearchValue("");
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsCartOpen(false);
+        setSearchValue("");
+        searchInputRef.current?.blur();
+      } else if (
+        event.key === "/" &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        document.activeElement?.tagName !== "SELECT"
+      ) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   useEffect(() => {
-    if (user === null) {
-      localStorage.removeItem('cart');
-      setCartItems([]);
-    }
-  }, [user]);
+    return () => {
+      if (paymentTimerRef.current) clearTimeout(paymentTimerRef.current);
+    };
+  }, []);
 
-  const syncCartFromLocalStorage = () => {
-    const storedCartItems = JSON.parse(localStorage.getItem('cart') || '[]') as CartItem[];
-    setCartItems(storedCartItems);
-  };
-
-  const handleInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = event.target.value;
-    setSearchValue(inputValue);
-
-    if (inputValue.trim() === "") {
-      setShowSettings(true);
-    } else {
-      setShowSettings(false);
-      try {
-        const juegos = await getJuegosBuscar(inputValue);
-        setJuegosEncontrados(juegos);
-      } catch (error) {
-        console.log(error);
-      }
-    }
-  };
-
-  const handleResultClick = () => {
-    setSearchValue("");
-  };
-
-  const handleRemoveFromCart = (index: number) => {
-    const updatedCart = [...cartItems];
-    const removedItem = updatedCart.splice(index, 1)[0];
-    setCartItems(updatedCart);
-    localStorage.setItem('cart', JSON.stringify(updatedCart));
-    window.dispatchEvent(new Event('storage'));
-    window.dispatchEvent(new CustomEvent('cart-updated-navbar', { detail: { removedItem } }));
-  };
-
-  const handleCartIconClick = () => {
-    if (!user) {
-      toast.error('Por favor, regístrate primero.');
+  useEffect(() => {
+    const trimmed = searchValue.trim();
+    if (!trimmed) {
+      setJuegosEncontrados([]);
+      setIsSearching(false);
       return;
     }
-    setIsDropdownOpen(!isDropdownOpen);
-  };
 
-  const handleIncreaseQuantity = (index: number) => {
-    const updatedCart = [...cartItems];
-    if (updatedCart.reduce((acc, item) => acc + item.cantidad, 0) < 10) {
-      updatedCart[index].cantidad += 1;
-      setCartItems(updatedCart);
-      localStorage.setItem('cart', JSON.stringify(updatedCart));
-      window.dispatchEvent(new Event('storage'));
-    } else {
-      toast.error('No puedes añadir más de 10 artículos en el carrito.');
+    const requestId = ++searchRequestId.current;
+    setIsSearching(true);
+
+    const debounceTimer = setTimeout(async () => {
+      try {
+        const juegos = await getJuegosBuscar(trimmed);
+        if (requestId === searchRequestId.current) {
+          setJuegosEncontrados(Array.isArray(juegos) ? juegos : []);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (requestId === searchRequestId.current) {
+          setIsSearching(false);
+        }
+      }
+    }, 200);
+
+    return () => clearTimeout(debounceTimer);
+  }, [searchValue]);
+
+  const handleCartIconClick = useCallback(() => {
+    if (!isSignedIn) {
+      notify("Inicia sesión para abrir tu carrito", "error");
+      return;
     }
-  };
-
-  const handleDecreaseQuantity = (index: number) => {
-    const updatedCart = [...cartItems];
-    if (updatedCart[index].cantidad > 1) {
-      updatedCart[index].cantidad -= 1;
-      setCartItems(updatedCart);
-      localStorage.setItem('cart', JSON.stringify(updatedCart));
-      window.dispatchEvent(new Event('storage'));
-    } else {
-      handleRemoveFromCart(index);
-    }
-  };
-
-  const calculateTotalPrice = () => {
-    return cartItems.reduce((total, item) => total + (item.precio * item.cantidad), 0).toFixed(2);
-  };
+    setIsCartOpen((prev) => !prev);
+  }, [isSignedIn, notify]);
 
   const handlePayment = async () => {
-    if (!clerkId) {
-      toast.error('Usuario no autenticado.');
-      return;
-    }
+    if (!userId || cartItems.length === 0) return;
 
-    const compra_juego = cartItems.map(item => ({
+    const compra_juego = cartItems.map((item) => ({
       titulo: item.titulo,
       precio: item.precio,
       foto: item.foto,
-      cantidad: item.cantidad
+      cantidad: item.cantidad,
     }));
-    const precio_total = parseFloat(calculateTotalPrice());
 
-    setIsLoading(true);
+    setIsLoadingPayment(true);
     try {
-      await createOrders(clerkId, compra_juego, precio_total);
-      setTimeout(() => {
-        setIsLoading(false);
-        setIsPaymentSuccess(true);
-        setCartItems([]);
-        localStorage.removeItem('cart');
-        window.dispatchEvent(new Event('storage'));
-        setTimeout(() => {
-          setIsPaymentSuccess(false);
-        }, 3000);
-      }, 4000);
+      const result = await createOrders(
+        userId,
+        compra_juego,
+        Number(cartTotal.toFixed(2))
+      );
+
+      if (!result.persistedInDb) {
+        addDemoOrder(result.order);
+      }
+
+      setIsLoadingPayment(false);
+      setIsPaymentSuccess(true);
+      clearCart();
+      notify("Pedido completado correctamente", "success");
+
+      paymentTimerRef.current = setTimeout(() => {
+        setIsPaymentSuccess(false);
+      }, 2200);
     } catch (error) {
       console.error(error);
-      toast.error('Error realizando el pago. Por favor, inténtelo de nuevo.');
-      setIsLoading(false);
+      notify("No se pudo procesar el pago. Inténtalo de nuevo", "error");
+      setIsLoadingPayment(false);
     }
   };
 
-  if (!isClient) return null;
-
   return (
-    <main>
-      <div className={`fixed top-0 left-0 w-full z-[999] transition-all duration-300 flex justify-between items-center px-8 py-2 ${isTop ? 'bg-transparent' : 'bg-[#151515] bg-opacity-75 backdrop-blur-lg backdrop-saturate-100'}`}>
-        <div className="flex justify-center items-center gap-1">
-          <Link href="/">
-            <button className="btn btn-ghost text-xl">
-              <Image src={gojogameslogo} alt="logogojogames" width={60} height={60} />
-            </button>
-          </Link>
-        </div>
-        <div className="flex-1 flex justify-center items-center gap-1 relative">
-          <form className="relative flex items-center w-60 max-w-md">
-            <button className="absolute pl-3">
-              <Image src={search} alt="search-icon" width={20} height={20} />
-            </button>
-            <input
-              className="input rounded-full pl-10 py-2 pr-8 border-2 border-transparent focus:outline-none focus:border-blue-500 placeholder-gray-400 transition-all duration-300 shadow-md bg-white w-full"
-              placeholder="Buscar por título..."
-              value={searchValue}
-              onChange={handleInputChange}
-              type="text"
+    <header
+      className={`fixed top-0 left-0 w-full z-50 h-16 transition-[background-color,border-color] duration-200 ease-smooth ${
+        isScrolled
+          ? "bg-[#111113]/90 backdrop-blur-md border-b border-white/[0.08]"
+          : "bg-gradient-to-b from-[#111113]/85 to-transparent border-b border-transparent"
+      }`}
+    >
+      <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-7 shrink-0">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-lg"
+            aria-label="GojoGames inicio"
+          >
+            <Image
+              src={gojogameslogo}
+              alt="GojoGames"
+              width={36}
+              height={36}
+              priority
+              className="w-9 h-9 object-contain"
             />
-            <button className="absolute text-gray-400 hover:text-red-600 right-2" type="reset" onClick={() => setSearchValue("")}>
-              <Image src={deleteicon} alt="delete-icon" width={20} height={20} />
-            </button>
+            <span className="font-display font-semibold text-base tracking-[-0.01em] text-[#F2F2F4] hidden sm:inline">
+              GojoGames
+            </span>
+          </Link>
+
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Navegación principal">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="px-3 py-1.5 text-sm font-normal text-[#A1A1AA] hover:text-[#F2F2F4] rounded-lg hover:bg-white/[0.05] transition-colors duration-150"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div ref={searchRef} className="flex-1 max-w-md relative">
+          <form
+            className="relative flex items-center"
+            onSubmit={(e) => e.preventDefault()}
+            role="search"
+          >
+            <Search
+              className="w-4 h-4 text-[#71717A] absolute left-3 pointer-events-none"
+              strokeWidth={1.75}
+            />
+            <input
+              ref={searchInputRef}
+              className="w-full h-9 pl-9 pr-14 rounded-lg bg-[#18181B]/95 border border-white/[0.09] text-sm text-[#F2F2F4] placeholder-[#71717A] focus:outline-none focus:border-[#3B82F6] focus:bg-[#1C1C20] transition-colors duration-150"
+              placeholder="Buscar juegos"
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              type="text"
+              aria-label="Buscar videojuegos"
+            />
+            {searchValue ? (
+              <button
+                className="absolute right-2.5 text-[#71717A] hover:text-[#F2F2F4] p-0.5 transition-colors"
+                type="button"
+                onClick={() => setSearchValue("")}
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            ) : (
+              <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2.5 h-5 px-1.5 text-[11px] font-mono text-[#71717A] bg-[#222226] border border-white/[0.08] rounded">
+                /
+              </kbd>
+            )}
           </form>
-          {searchValue && (
-            <div ref={dropdownRef} className="absolute top-full mt-5 w-custom-dropdown flex justify-center">
-              <div className="bg-[#101416] bg-opacity-95 text-white backdrop-blur-lg backdrop-saturate-100 shadow-md py-4 px-6 rounded-md w-[90%] max-h-[940px] overflow-y-auto">
-                <div className="flex justify-between items-center mb-2">
-                  <p className="text-white">[{juegosEncontrados.length}] Resultados para "{searchValue}"</p>
-                  <button className="text-gray-400 hover:text-red-600" type="reset" onClick={() => setSearchValue("")}>
-                    <FontAwesomeIcon icon={faTimes} />
+
+          {searchValue.trim() !== "" && (
+            <div className="absolute top-full left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-full sm:w-[min(92vw,540px)] z-50">
+              <div className="bg-[#18181B] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden">
+                <div className="flex justify-between items-center px-4 py-2.5 border-b border-white/[0.07]">
+                  <p className="text-xs font-mono text-[#A1A1AA] tabular-nums">
+                    {isSearching
+                      ? "Buscando..."
+                      : `${juegosEncontrados.length} resultado${juegosEncontrados.length === 1 ? "" : "s"}`}
+                  </p>
+                  <button
+                    className="text-[#71717A] hover:text-[#F2F2F4] p-0.5"
+                    type="button"
+                    onClick={() => setSearchValue("")}
+                    aria-label="Cerrar resultados"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.75} />
                   </button>
                 </div>
-                <div className="max-h-[761px] overflow-y-auto pr-2">
-                  {juegosEncontrados.map((juego, index) => (
-                    <Link href={`/games/${juego._id}`} key={index} onClick={handleResultClick}>
-                      <div className="flex items-center gap-4 py-2 px-2 cursor-pointer custom-hover-dropdown rounded-lg">
-                        <div className="w-52 h-24 relative">
-                          <img src={juego.foto} alt="FotoJuegoSearch" className="object-cover w-full h-full rounded-md" />
+
+                {!isSearching && juegosEncontrados.length === 0 ? (
+                  <p className="text-center text-[#71717A] py-8 text-sm">
+                    No hay juegos que coincidan con &ldquo;{searchValue}&rdquo;
+                  </p>
+                ) : (
+                  <div className="max-h-[60vh] overflow-y-auto divide-y divide-white/[0.05]">
+                    {juegosEncontrados.map((juego) => (
+                      <Link
+                        href={`/games/${juego._id}`}
+                        key={juego._id}
+                        onClick={() => setSearchValue("")}
+                        className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#222226] transition-colors duration-150"
+                      >
+                        <div className="w-20 aspect-video relative shrink-0 rounded-md overflow-hidden bg-[#222226]">
+                          <Image
+                            src={juego.foto}
+                            alt={juego.titulo}
+                            fill
+                            sizes="80px"
+                            className="object-cover"
+                          />
                         </div>
-                        <div className="flex-1">
-                          <p className="font-semibold">{juego.titulo}</p>
-                          <p>{juego.genero}</p>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-[#F2F2F4] truncate">
+                            {juego.titulo}
+                          </p>
+                          <p className="text-xs text-[#71717A] truncate">
+                            {juego.genero}
+                          </p>
                         </div>
-                        <div>
+                        <div className="text-right shrink-0 font-mono tabular-nums">
                           {juego.fecha ? (
-                            <p className="font-semibold text-yellow-500">Próximamente</p>
+                            <span className="text-xs text-[#EAB308]">
+                              {juego.fecha}
+                            </span>
+                          ) : juego.oferta ? (
+                            <div className="flex flex-col items-end">
+                              <span className="text-sm font-medium text-[#4CC38A]">
+                                {juego.precio.toFixed(2)}€
+                              </span>
+                              {juego.precio_original > 0 && (
+                                <span className="text-[11px] text-[#71717A] line-through">
+                                  {juego.precio_original.toFixed(2)}€
+                                </span>
+                              )}
+                            </div>
                           ) : (
-                            juego.oferta ? (
-                              <>
-                                <p className="font-semibold text-green-500">{juego.precio}€</p>
-                                <p className="text-sm text-gray-500 line-through">{juego.precio_original}€</p>
-                              </>
-                            ) : (
-                              <p className="font-semibold">{juego.precio}€</p>
-                            )
+                            <span className="text-sm font-medium text-[#F2F2F4]">
+                              {juego.precio.toFixed(2)}€
+                            </span>
                           )}
                         </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
-        <div className="flex items-center gap-4">
-          {user && (
-            <>
-              <div className="dropdown dropdown-end" ref={dropdownRef}>
-                <div
-                  tabIndex={0}
-                  role="button"
-                  className="btn btn-ghost btn-circle"
-                  onClick={handleCartIconClick}
-                >
-                  <div className="indicator text-white">
-                    <FontAwesomeIcon icon={faShoppingCart} className="h-6 w-6 " />
-                    <span className="badge badge-sm indicator-item text-white bg-blue-500 border-blue-500">{cartItems.reduce((acc, item) => acc + item.cantidad, 0)}</span>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {isSignedIn && (
+            <div className="relative" ref={cartRef}>
+              <button
+                type="button"
+                onClick={handleCartIconClick}
+                aria-label="Abrir carrito"
+                aria-expanded={isCartOpen}
+                className="relative h-9 px-3 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-[#F2F2F4] flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              >
+                <ShoppingBag className="w-4 h-4 text-[#A1A1AA]" strokeWidth={1.75} />
+                <span className="font-mono text-xs tabular-nums font-medium">
+                  {cartCount}
+                </span>
+              </button>
+
+              {isCartOpen && (
+                <div className="absolute top-full right-0 mt-2 z-50 w-[min(92vw,380px)]">
+                  <div className="bg-[#18181B] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+                    <div className="flex justify-between items-center px-4 py-3 border-b border-white/[0.07]">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-medium text-[#F2F2F4]">Carrito</h2>
+                        <span className="text-xs font-mono text-[#71717A] tabular-nums">
+                          ({cartCount})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-[#71717A] hover:text-[#F2F2F4] p-0.5 transition-colors"
+                        onClick={() => setIsCartOpen(false)}
+                        aria-label="Cerrar carrito"
+                      >
+                        <X className="w-4 h-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
+
+                    {isLoadingPayment ? (
+                      <div className="flex flex-col items-center justify-center py-10 gap-3">
+                        <Loader2 className="w-6 h-6 text-[#3B82F6] animate-spin" />
+                        <p className="text-sm text-[#A1A1AA]">Procesando pedido...</p>
+                      </div>
+                    ) : isPaymentSuccess ? (
+                      <div className="flex flex-col items-center py-8 px-4 gap-3 text-center">
+                        <CheckCircle2
+                          className="w-9 h-9 text-[#4CC38A]"
+                          strokeWidth={1.5}
+                        />
+                        <p className="text-sm font-medium text-[#F2F2F4]">
+                          Pedido registrado con éxito
+                        </p>
+                        <Link
+                          href="/myorders"
+                          onClick={() => setIsCartOpen(false)}
+                          className="text-xs text-[#3B82F6] hover:underline"
+                        >
+                          Ver en Mis pedidos
+                        </Link>
+                      </div>
+                    ) : cartItems.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                        <ShoppingBag
+                          className="w-8 h-8 text-[#71717A] mb-2"
+                          strokeWidth={1.5}
+                        />
+                        <p className="text-sm text-[#A1A1AA]">Tu carrito está vacío</p>
+                        <Link
+                          href="/myorders"
+                          onClick={() => setIsCartOpen(false)}
+                          className="mt-4 w-full h-9 rounded-lg bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-sm text-[#F2F2F4] flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <ClipboardList className="w-4 h-4 text-[#A1A1AA]" strokeWidth={1.75} />
+                          <span>Mis pedidos</span>
+                        </Link>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="overflow-y-auto max-h-[300px] divide-y divide-white/[0.06]">
+                          {cartItems.map((item) => (
+                            <div
+                              key={item._id}
+                              className="flex items-center gap-3 px-4 py-3"
+                            >
+                              <div className="w-16 aspect-video relative shrink-0 rounded-md overflow-hidden bg-[#222226]">
+                                <Image
+                                  src={item.foto}
+                                  alt={item.titulo}
+                                  fill
+                                  sizes="64px"
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-[#F2F2F4] truncate">
+                                  {item.titulo}
+                                </p>
+                                <p className="text-xs font-mono tabular-nums text-[#A1A1AA] mt-0.5">
+                                  {(item.precio * item.cantidad).toFixed(2)}€
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  className="w-6 h-6 rounded-md bg-[#222226] hover:bg-[#2C2C32] flex items-center justify-center text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+                                  onClick={() => decreaseQuantity(item._id)}
+                                  aria-label={`Reducir cantidad de ${item.titulo}`}
+                                >
+                                  <Minus className="w-3 h-3" strokeWidth={1.75} />
+                                </button>
+                                <span className="font-mono text-xs tabular-nums w-5 text-center text-[#F2F2F4]">
+                                  {item.cantidad}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="w-6 h-6 rounded-md bg-[#222226] hover:bg-[#2C2C32] flex items-center justify-center text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+                                  onClick={() => increaseQuantity(item._id)}
+                                  aria-label={`Aumentar cantidad de ${item.titulo}`}
+                                >
+                                  <Plus className="w-3 h-3" strokeWidth={1.75} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="w-6 h-6 rounded-md hover:bg-[#E5484D]/15 flex items-center justify-center text-[#71717A] hover:text-[#E5484D] ml-0.5 transition-colors"
+                                  onClick={() => removeFromCart(item._id)}
+                                  aria-label={`Eliminar ${item.titulo}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="p-4 border-t border-white/[0.07] bg-[#151518] space-y-2.5">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-[#A1A1AA]">Total</span>
+                            <span className="font-mono font-medium text-base tabular-nums text-[#F2F2F4]">
+                              {cartTotal.toFixed(2)}€
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handlePayment}
+                            disabled={isLoadingPayment}
+                            className="w-full h-10 rounded-lg bg-[#F2F2F4] hover:bg-white text-[#111113] font-medium text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
+                          >
+                            <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+                            <span>Finalizar pedido</span>
+                          </button>
+                          <Link
+                            href="/myorders"
+                            onClick={() => setIsCartOpen(false)}
+                            className="w-full h-9 rounded-lg bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-sm text-[#F2F2F4] flex items-center justify-center gap-2 transition-colors"
+                          >
+                            <ClipboardList className="w-4 h-4 text-[#A1A1AA]" strokeWidth={1.75} />
+                            <span>Mis pedidos</span>
+                          </Link>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
-                {isDropdownOpen && (
-                  <div className="absolute top-full left-custom-dropdown mt-5 z-[1] w-[500px] max-h-[650px] overflow-y-auto">
-                    <div className="bg-[#101416] bg-opacity-95 text-white backdrop-blur-lg backdrop-saturate-100 shadow-md py-4 px-6 rounded-md w-full custom-dropdown-height overflow-y-auto">
-                      <div className="flex justify-between items-center mb-2">
-                        <h2 className="text-xl text-white">Carrito</h2>
-                        <button className="text-gray-400 hover:text-red-600" onClick={() => setIsDropdownOpen(false)}>
-                          <FontAwesomeIcon icon={faTimes} />
-                        </button>
-                      </div>
-                      {isLoading ? (
-                        <div className="flex flex-col items-center justify-center my-4 gap-5">
-                          <div className="w-full gap-x-2 flex justify-center items-center">
-                            <div
-                              className="w-5 h-5 rounded-full bg-[#93C5FD] animate-pulse"
-                            ></div>
-                            <div
-                              className="w-5 h-5 rounded-full bg-[#3B82F6] animate-pulse"
-                            ></div>
-                            <div
-                              className="w-5 h-5 rounded-full bg-[#1D4ED8] animate-pulse"
-                            ></div>
-                          </div>
-                          <p>Procesando solicitud de pago</p>
-                        </div>
-                      ) : isPaymentSuccess ? (
-                        <div className="flex flex-col items-center my-4 gap-4">
-                          <FontAwesomeIcon icon={faCheckCircle} className="h-10 w-10 text-green-500" />
-                          <p>Pago realizado con éxito</p>
-                        </div>
-                      ) : (
-                        <>
-                          {cartItems.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center flex-1">
-                              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-white">
-                                <path d="M7.5 18C8.32843 18 9 18.6716 9 19.5C9 20.3284 8.32843 21 7.5 21C6.67157 21 6 20.3284 6 19.5C6 18.6716 6.67157 18 7.5 18Z" stroke="#ffffff" stroke-width="1.5"></path>
-                                <path d="M16.5 18.0001C17.3284 18.0001 18 18.6716 18 19.5001C18 20.3285 17.3284 21.0001 16.5 21.0001C15.6716 21.0001 15 20.3285 15 19.5001C15 18.6716 15.6716 18.0001 16.5 18.0001Z" stroke="#ffffff" stroke-width="1.5"></path>
-                                <path d="M11.5 12.5L14.5 9.5M14.5 12.5L11.5 9.5" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"></path>
-                                <path d="M2 3L2.26121 3.09184C3.5628 3.54945 4.2136 3.77826 4.58584 4.32298C4.95808 4.86771 4.95808 5.59126 4.95808 7.03836V9.76C4.95808 12.7016 5.02132 13.6723 5.88772 14.5862C6.75412 15.5 8.14857 15.5 10.9375 15.5H12M16.2404 15.5C17.8014 15.5 18.5819 15.5 19.1336 15.0504C19.6853 14.6008 19.8429 13.8364 20.158 12.3075L20.6578 9.88275C21.0049 8.14369 21.1784 7.27417 20.7345 6.69708C20.2906 6.12 18.7738 6.12 17.0888 6.12H11.0235M4.95808 6.12H7" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"></path>
-                              </svg>
-                              <p className="text-white text-lg mt-4">Carrito vacío</p>
-                              <Link className='w-full' href="/myorders">
-                                <button className="w-full bg-blue-500 text-white hover:bg-blue-600 py-2 rounded-lg mt-4 flex justify-center items-center">
-                                  <FontAwesomeIcon icon={faClipboardList} className="mr-2" />
-                                  <span>Mis Pedidos</span>
-                                </button>
-                              </Link>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="overflow-y-auto max-h-[400px] pr-2">
-                                {cartItems.map((item, index) => (
-                                  <div key={index} className="flex items-center gap-4 py-2 px-2 cursor-pointer custom-hover-dropdown rounded-lg">
-                                    <div className="w-20 h-20 relative">
-                                      <img src={item.foto} alt={item.titulo} className="object-cover w-full h-full rounded-md" />
-                                    </div>
-                                    <div className="flex-1 flex flex-col justify-between">
-                                      <p className="font-semibold text-white">{item.titulo}</p>
-                                      <p className={`font-semibold ${item.oferta ? 'text-green-500' : 'text-white'}`}>{(item.precio * item.cantidad).toFixed(2)}€</p>
-                                    </div>
-                                    <div className="flex items-center">
-                                      <button
-                                        className="text-white hover:text-blue-500 transition-colors duration-300 mx-1"
-                                        onClick={() => handleDecreaseQuantity(index)}
-                                      >
-                                        <FontAwesomeIcon icon={faMinus} />
-                                      </button>
-                                      <p className="text-white mx-2">{item.cantidad}</p>
-                                      <button
-                                        className="text-white hover:text-blue-500 transition-colors duration-300 mx-1"
-                                        onClick={() => handleIncreaseQuantity(index)}
-                                      >
-                                        <FontAwesomeIcon icon={faPlus} />
-                                      </button>
-                                      <button
-                                        className="text-white hover:text-red-500 transition-colors duration-300 ml-2"
-                                        onClick={() => handleRemoveFromCart(index)}
-                                      >
-                                        <FontAwesomeIcon icon={faTrash} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="sticky bottom-0 left-0 right-0 text-white py-4 px-6">
-                                <p className="text-right text-white font-semibold">Total: {calculateTotalPrice()}€</p>
-                                <button className="w-full bg-green-600 text-white hover:bg-green-700 py-2 rounded-lg mt-2 flex justify-center items-center" onClick={handlePayment} disabled={isLoading}>
-                                  {isLoading ? (
-                                    <span>Procesando...</span>
-                                  ) : (
-                                    <>
-                                      <FontAwesomeIcon icon={faCreditCard} className="mr-2" />
-                                      <span>Realizar Pago</span>
-                                    </>
-                                  )}
-                                </button>
-                                <Link href="/myorders">
-                                  <button className="w-full bg-blue-500 text-white hover:bg-blue-600 py-2 rounded-lg mt-2 flex justify-center items-center">
-                                    <FontAwesomeIcon icon={faClipboardList} className="mr-2" />
-                                    <span>Mis Pedidos</span>
-                                  </button>
-                                </Link>
-                              </div>
-                            </>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
+              )}
+            </div>
           )}
-          <div className="flex items-center gap-1">
-            {!user && (
-              <Link href="/sign-in">
-                <button className="button-nav">
-                  Sign up
-                </button>
+
+          {clerkEnabled ? (
+            isSignedIn ? (
+              <UserButton afterSignOutUrl="/" />
+            ) : (
+              <Link
+                href="/sign-in"
+                className="h-9 px-4 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-medium flex items-center transition-colors duration-150"
+              >
+                Iniciar sesión
               </Link>
-            )}
-            {user && (
-              <UserButton />
-            )}
-          </div>
+            )
+          ) : (
+            isDemoMode && (
+              <Link
+                href="/myorders"
+                className="h-9 px-3 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-xs font-mono text-[#A1A1AA] hover:text-[#F2F2F4] flex items-center gap-1.5 transition-colors"
+                title="Catálogo local sin claves Clerk/MongoDB"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A]" />
+                <span>Demo</span>
+              </Link>
+            )
+          )}
         </div>
       </div>
-    </main>
+    </header>
   );
 }

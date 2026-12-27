@@ -1,5 +1,3 @@
-import { Types } from "mongoose";
-
 export interface Juego {
   _id: string;
   titulo: string;
@@ -8,22 +6,31 @@ export interface Juego {
   foto: string;
   demo_disponible: boolean;
   dlc: boolean;
-  oferta: boolean;
+  oferta: number | boolean;
   oferta_aplicada: number;
   precio_original: number;
   stock: boolean;
-  tiempo_restante: string;
+  tiempo_restante?: string;
   fecha?: string;
   descripcion: string;
   imagenes?: string[];
 }
 
-export interface CartItem {
-  productId: Juego;
-  quantity: number;
+export interface CartItem extends Juego {
+  cantidad: number;
 }
 
-export interface Cart {
-  userId: string;
-  items: CartItem[];
+export interface OrderGameItem {
+  titulo: string;
+  precio: number;
+  foto: string;
+  cantidad: number;
+}
+
+export interface Order {
+  _id: string;
+  clerkId: string;
+  compra_juego: OrderGameItem[];
+  precio_total: number;
+  createdAt?: string;
 }

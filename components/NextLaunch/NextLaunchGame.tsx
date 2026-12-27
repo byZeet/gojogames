@@ -1,173 +1,137 @@
-// app/(root)/NextLaunchGame.tsx
-'use client'
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
-import arrowright from '../../public/assets/icons/arrow-next-small-svgrepo-com.svg';
-import Link from 'next/link';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import 'swiper/css';
-import './NextLaunchGame.scss';
+import React, { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Bell, Calendar, Heart } from "lucide-react";
+import { Juego } from "@/types";
+import { useStore } from "@/context/StoreContext";
 
-import { getJuegosProximos } from '@/lib/actions/juegos.actions';
-import { Juego } from '@/types';
+interface NextLaunchGameProps {
+  initialGames?: Juego[];
+}
 
-const NextLaunchGame = () => {
-  const [juegos, setJuegos] = useState<Juego[]>([]);
+const NextLaunchGame: React.FC<NextLaunchGameProps> = ({ initialGames = [] }) => {
+  const { toggleFavorite, isFavorite, notify } = useStore();
+  const [remindedIds, setRemindedIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    const fetchJuegosProximos = async () => {
-      const juegosData = await getJuegosProximos();
-      setJuegos(juegosData);
-    };
-    fetchJuegosProximos();
-  }, []);
+  const toggleReminder = (juego: Juego) => {
+    setRemindedIds((prev) => {
+      const exists = prev.includes(juego._id);
+      if (exists) {
+        notify(`Aviso desactivado para ${juego.titulo}`, "info");
+        return prev.filter((id) => id !== juego._id);
+      }
+      notify(`Te avisaremos en el lanzamiento de ${juego.titulo}`, "success");
+      return [...prev, juego._id];
+    });
+  };
+
+  if (initialGames.length === 0) return null;
 
   return (
-    <main className="px-8 md:px-32">
-      <div className="flex gap-1 mb-5 mt-20 items-center title-category">
-        <Link href="/">
-          <h1 className="text-3xl">Próximos Lanzamientos</h1>
-        </Link>
-        <Image src={arrowright} alt="flecha-derecha-launch" width={36} height={36} />
+    <section
+      id="proximos"
+      className="cv-auto max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14"
+    >
+      <div className="mb-6">
+        <h2 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.015em] text-[#F2F2F4]">
+          Próximos lanzamientos
+        </h2>
+        <p className="text-sm text-[#71717A] mt-1">
+          Activa recordatorios para recibir aviso el día de salida
+        </p>
       </div>
-      <div className="flex w-full justify-center mb-10">
-      </div>
-      <div className="hidden md:grid justify-center items-center mb-10 grid-cols-1 sm:grid-cols-2 md:grid-cols-4 grid-rows-2 gap-5">
-        {juegos.map((juego: Juego, index: number) => (
-          <div key={index} className="card w-full custom-bg-color shadow">
-            <Link href={`/games/${juego._id}`}>
-              <figure>
-                <img className="img-redondeada" src={juego.foto} alt="FotoJuegosLaunch" />
-              </figure>
-            </Link>
-            <div className="card-body custom-card-nextlaunch gap-5">
-              <Link href={`/games/${juego._id}`}>
-                <h2 className="card-title w-auto text-neutral-100">{juego.titulo}</h2>
+
+      <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 md:pb-0">
+        {initialGames.map((juego) => {
+          const favorite = isFavorite(juego._id);
+          const reminded = remindedIds.includes(juego._id);
+
+          return (
+            <article
+              key={juego._id}
+              className="group min-w-[272px] sm:min-w-[300px] md:min-w-0 snap-start rounded-2xl bg-[#18181B] border border-white/[0.08] hover:border-white/[0.16] overflow-hidden flex flex-col transition-colors duration-150"
+            >
+              <Link
+                href={`/games/${juego._id}`}
+                className="relative aspect-video w-full overflow-hidden bg-[#222226] block"
+              >
+                <Image
+                  src={juego.foto}
+                  alt={juego.titulo}
+                  fill
+                  sizes="(max-width: 640px) 85vw, (max-width: 1024px) 48vw, 24vw"
+                  className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-[1.03]"
+                />
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#111113]/85 backdrop-blur-sm border border-white/[0.1] text-[11px] font-mono text-[#EAB308]">
+                  Próximamente
+                </span>
               </Link>
-              <div className="card-actions justify-between items-center">
-                <div className="full-width-blue flex justify-between items-center p-3">
-                  <div>
-                    <label className="container-nextlaunch" htmlFor={`checkbox-${index}`}>
-                      <input id={`checkbox-${index}`} type="checkbox" defaultChecked={true} />
-                      <svg className="bell-regular" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512">
-                        <path
-                          d="M224 0c-17.7 0-32 14.3-32 32V49.9C119.5 61.4 64 124.2 64 200v33.4c0 45.4-15.5 89.5-43.8 124.9L5.3 377c-5.8 7.2-6.9 17.1-2.9 25.4S14.8 416 24 416H424c9.2 0 17.6-5.3 21.6-13.6s2.9-18.2-2.9-25.4l-14.9-18.6C399.5 322.9 384 278.8 384 233.4V200c0-75.8-55.5-138.6-128-150.1V32c0-17.7-14.3-32-32-32zm0 96h8c57.4 0 104 46.6 104 104v33.4c0 47.9 13.9 94.6 39.7 134.6H72.3C98.1 328 112 281.3 112 233.4V200c0-57.4 46.6-104 104-104h8zm64 352H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z"
-                          fillRule="evenodd"
-                        ></path>
-                      </svg>
-                      <svg className="bell-solid" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512">
-                        <path
-                          d="M224 0c-17.7 0-32 14.3-32 32V51.2C119 66 64 130.6 64 208v18.8c0 47-17.3 92.4-48.5 127.6l-7.4 8.3c-8.4 9.4-10.4 22.9-5.3 34.4S19.4 416 32 416H416c12.6 0 24-7.4 29.2-18.9s3.1-25-5.3-34.4l-7.4-8.3C401.3 319.2 384 273.9 384 226.8V208c0-77.4-55-142-128-156.8V32c0-17.7-14.3-32-32-32zm45.3 493.3c12-12 18.7-28.3 18.7-45.3H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z"
-                          fillRule="evenodd"
-                        ></path>
-                      </svg>
-                    </label>
-                  </div>
-                  <div>
-                    <p className="text-neutral-100 mb-0 ml-2">{juego.fecha}</p>
-                  </div>
-                  <div>
-                    <label className="ui-bookmark" htmlFor={`checkbox-bookmark-${index}`}>
-                      <input id={`checkbox-bookmark-${index}`} type="checkbox" />
-                      <div className="bookmark">
-                        <svg
-                          viewBox="0 0 16 16"
-                          style={{ marginTop: '4px' }}
-                          className="bi bi-heart-fill"
-                          height="25"
-                          width="25"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
-                            fillRule="evenodd"
-                          ></path>
-                        </svg>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="md:hidden flex justify-center items-center mb-10">
-        <Swiper
-          spaceBetween={10}
-          slidesPerView={1}
-          breakpoints={{
-            640: {
-              slidesPerView: 2,
-              spaceBetween: 10,
-            },
-          }}
-          className="w-full"
-        >
-          {juegos.map((juego: Juego, index: number) => (
-            <SwiperSlide key={index}>
-              <div className="card w-full custom-bg-color shadow mx-2">
-                <Link href={`/games/${juego._id}`}>
-                  <figure>
-                    <img className="img-redondeada" src={juego.foto} alt="FotoJuegosLaunch" />
-                  </figure>
-                </Link>
-                <div className="card-body custom-card-nextlaunch gap-5">
+
+              <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                <div>
                   <Link href={`/games/${juego._id}`}>
-                    <h2 className="card-title w-auto text-neutral-100">{juego.titulo}</h2>
+                    <h3 className="text-[15px] font-medium text-[#F2F2F4] group-hover:text-white truncate transition-colors">
+                      {juego.titulo}
+                    </h3>
                   </Link>
-                  <div className="card-actions justify-between items-center">
-                    <div className="full-width-blue flex justify-between items-center p-3">
-                      <div>
-                        <label className="container-nextlaunch" htmlFor={`checkbox-${index}`}>
-                          <input id={`checkbox-${index}`} type="checkbox" defaultChecked={true} />
-                          <svg className="bell-regular" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512">
-                            <path
-                              d="M224 0c-17.7 0-32 14.3-32 32V49.9C119.5 61.4 64 124.2 64 200v33.4c0 45.4-15.5 89.5-43.8 124.9L5.3 377c-5.8 7.2-6.9 17.1-2.9 25.4S14.8 416 24 416H424c9.2 0 17.6-5.3 21.6-13.6s2.9-18.2-2.9-25.4l-14.9-18.6C399.5 322.9 384 278.8 384 233.4V200c0-75.8-55.5-138.6-128-150.1V32c0-17.7-14.3-32-32-32zm0 96h8c57.4 0 104 46.6 104 104v33.4c0 47.9 13.9 94.6 39.7 134.6H72.3C98.1 328 112 281.3 112 233.4V200c0-57.4 46.6-104 104-104h8zm64 352H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z"
-                              fillRule="evenodd"
-                            ></path>
-                          </svg>
-                          <svg className="bell-solid" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512">
-                            <path
-                              d="M224 0c-17.7 0-32 14.3-32 32V51.2C119 66 64 130.6 64 208v18.8c0 47-17.3 92.4-48.5 127.6l-7.4 8.3c-8.4 9.4-10.4 22.9-5.3 34.4S19.4 416 32 416H416c12.6 0 24-7.4 29.2-18.9s3.1-25-5.3-34.4l-7.4-8.3C401.3 319.2 384 273.9 384 226.8V208c0-77.4-55-142-128-156.8V32c0-17.7-14.3-32-32-32zm45.3 493.3c12-12 18.7-28.3 18.7-45.3H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z"
-                              fillRule="evenodd"
-                            ></path>
-                          </svg>
-                        </label>
-                      </div>
-                      <div>
-                        <p className="text-neutral-100 mb-0 ml-2">{juego.fecha}</p>
-                      </div>
-                      <div>
-                        <label className="ui-bookmark" htmlFor={`checkbox-bookmark-${index}`}>
-                          <input id={`checkbox-bookmark-${index}`} type="checkbox" />
-                          <div className="bookmark">
-                            <svg
-                              viewBox="0 0 16 16"
-                              style={{ marginTop: '4px' }}
-                              className="bi bi-heart-fill"
-                              height="25"
-                              width="25"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
-                                fillRule="evenodd"
-                              ></path>
-                            </svg>
-                          </div>
-                        </label>
-                      </div>
-                    </div>
+                  <p className="text-xs text-[#71717A] truncate mt-1">
+                    {juego.genero}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-[#A1A1AA]">
+                    <Calendar className="w-3.5 h-3.5 text-[#71717A]" strokeWidth={1.75} />
+                    {juego.fecha}
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleReminder(juego)}
+                      aria-pressed={reminded}
+                      aria-label={`Recordatorio para ${juego.titulo}`}
+                      className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 ${
+                        reminded
+                          ? "bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#93C5FD]"
+                          : "bg-[#222226] border-white/[0.08] text-[#A1A1AA] hover:text-[#F2F2F4] hover:border-white/[0.16]"
+                      }`}
+                    >
+                      <Bell
+                        className="w-3.5 h-3.5"
+                        strokeWidth={1.75}
+                        fill={reminded ? "currentColor" : "none"}
+                      />
+                      <span>{reminded ? "Avisado" : "Avisar"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(juego)}
+                      aria-pressed={favorite}
+                      aria-label={`Guardar ${juego.titulo} en favoritos`}
+                      className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 ${
+                        favorite
+                          ? "bg-[#E5484D]/15 border-[#E5484D]/35 text-[#E5484D]"
+                          : "bg-[#222226] border-white/[0.08] text-[#A1A1AA] hover:text-[#F2F2F4] hover:border-white/[0.16]"
+                      }`}
+                    >
+                      <Heart
+                        className="w-4 h-4"
+                        strokeWidth={1.75}
+                        fill={favorite ? "currentColor" : "none"}
+                      />
+                    </button>
                   </div>
                 </div>
               </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
+            </article>
+          );
+        })}
       </div>
-    </main>
+    </section>
   );
 };
 

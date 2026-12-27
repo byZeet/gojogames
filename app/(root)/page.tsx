@@ -1,28 +1,37 @@
-import { Slider } from '../../components/Slider/Slider';
-import CardGame from '../../components/CardGame/CardGame';
-import { CardCategory } from '../../components/CardCategory/CardCategory';
-import OfertsGame from '../../components/Oferts/OfertsGame';
-import { ReviewsGame } from '../../components/Reviews/ReviewsGame';
-import NextLaunchGame from '../../components/NextLaunch/NextLaunchGame';
-import { Betagames } from '../../components/BetaGames/BetaGames';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import React from "react";
+import { Slider } from "@/components/Slider/Slider";
+import CardGame from "@/components/CardGame/CardGame";
+import { CardCategory } from "@/components/CardCategory/CardCategory";
+import OfertsGame from "@/components/Oferts/OfertsGame";
+import { ReviewsGame } from "@/components/Reviews/ReviewsGame";
+import NextLaunchGame from "@/components/NextLaunch/NextLaunchGame";
+import { Betagames } from "@/components/BetaGames/BetaGames";
+import {
+  getJuegos,
+  getJuegosOferta,
+  getJuegosProximos,
+} from "@/lib/actions/juegos.actions";
 
-export default function Home() {
+export const revalidate = 60;
+
+export default async function Home() {
+  const [juegos, juegosOferta, juegosProximos] = await Promise.all([
+    getJuegos(),
+    getJuegosOferta(),
+    getJuegosProximos(),
+  ]);
+
+  const featuredGame = juegos[0] ?? juegosOferta[0] ?? null;
+
   return (
-    <main className='w-full h-full'>
-      <Slider />
-      <div className=''><CardGame /></div>
-      <div className=''><OfertsGame /></div>
-      <div className=''><ReviewsGame /></div>
-      <div className=''><NextLaunchGame /></div>
-      <div className=''><Betagames /></div>
-      <div className=''><CardCategory /></div>
-      <ToastContainer 
-        position="bottom-right"
-        autoClose={1500}  // 3000 ms = 3 segundos
-      />
+    <main className="w-full min-h-screen">
+      <Slider featuredGame={featuredGame} />
+      <CardGame initialGames={juegos} />
+      <OfertsGame initialGames={juegosOferta} />
+      <ReviewsGame />
+      <NextLaunchGame initialGames={juegosProximos} />
+      <Betagames />
+      <CardCategory />
     </main>
-  )
+  );
 }

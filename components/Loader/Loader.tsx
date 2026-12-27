@@ -1,30 +1,20 @@
-import React from 'react';
-import Image from 'next/image';
-import gojogameslogo from '../../public/assets/img/gojogameslogo.png';
-import './Loader.scss'
+import React from "react";
+import { Loader2 } from "lucide-react";
 
-const Loader = () => (
-  <div className="flex flex-col items-center justify-center min-h-screen">
-    {/* <Image className='mb-8' src={gojogameslogo} alt='GojoGames Logo' width={300} height={300} /> */}
-    <div className="flex flex-row gap-2">
-      <div className="loader">
-        <svg viewBox="0 0 80 80">
-          <circle id="test" cx="40" cy="40" r="32"></circle>
-        </svg>
-      </div>
+interface LoaderProps {
+  fullScreen?: boolean;
+}
 
-      <div className="loader triangle">
-        <svg viewBox="0 0 86 80">
-          <polygon points="43 8 79 72 7 72"></polygon>
-        </svg>
-      </div>
-
-      <div className="loader">
-        <svg viewBox="0 0 80 80">
-          <rect x="8" y="8" width="64" height="64"></rect>
-        </svg>
-      </div>
-    </div>
+const Loader: React.FC<LoaderProps> = ({ fullScreen = true }) => (
+  <div
+    className={`flex flex-col items-center justify-center gap-3 ${
+      fullScreen ? "min-h-screen" : "py-20"
+    }`}
+    role="status"
+    aria-label="Cargando"
+  >
+    <Loader2 className="w-7 h-7 text-[#3B82F6] animate-spin" strokeWidth={1.75} />
+    <span className="text-xs font-mono text-[#71717A]">Cargando...</span>
   </div>
 );
 
