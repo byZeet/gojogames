@@ -31,30 +31,31 @@ interface CategoryItem {
   label: string;
   wallpaper: StaticImageData;
   foreground: StaticImageData;
+  popoutClass?: string;
 }
 
 const CATEGORIES: CategoryItem[] = [
-  { label: "Acción", wallpaper: wallpaperaccion, foreground: accionmain },
-  { label: "Aventura", wallpaper: wallpaperaventura, foreground: aventuramain },
-  { label: "Arcade", wallpaper: wallpaperarcade, foreground: arcademain },
-  { label: "FPS", wallpaper: wallpaperfps, foreground: fpsmain },
-  { label: "Indies", wallpaper: wallpaperindie, foreground: indiesmain },
-  { label: "Simulación", wallpaper: wallpapersimulacion, foreground: simulacionmain },
-  { label: "Lucha", wallpaper: wallpaperlucha, foreground: luchamain },
-  { label: "RPG", wallpaper: wallpaperrpg, foreground: rpgmain },
-  { label: "Coop Online", wallpaper: wallpapercoop, foreground: coopmain },
-  { label: "Deporte", wallpaper: wallpaperdeporte, foreground: deportemain },
-  { label: "Gestión", wallpaper: wallpapergestion, foreground: gestionmain },
-  { label: "MMO", wallpaper: wallpapermmo, foreground: mmonmain },
+  { label: "Acción", wallpaper: wallpaperaccion, foreground: accionmain, popoutClass: "w-[66%] h-[130%] left-1" },
+  { label: "Aventura", wallpaper: wallpaperaventura, foreground: aventuramain, popoutClass: "w-[68%] h-[132%] left-1" },
+  { label: "Arcade", wallpaper: wallpaperarcade, foreground: arcademain, popoutClass: "w-[70%] h-[132%] left-0" },
+  { label: "FPS", wallpaper: wallpaperfps, foreground: fpsmain, popoutClass: "w-[68%] h-[132%] left-1" },
+  { label: "Indies", wallpaper: wallpaperindie, foreground: indiesmain, popoutClass: "w-[64%] h-[126%] left-2" },
+  { label: "Simulación", wallpaper: wallpapersimulacion, foreground: simulacionmain, popoutClass: "w-[78%] h-[122%] -left-2" },
+  { label: "Lucha", wallpaper: wallpaperlucha, foreground: luchamain, popoutClass: "w-[64%] h-[130%] left-2" },
+  { label: "RPG", wallpaper: wallpaperrpg, foreground: rpgmain, popoutClass: "w-[64%] h-[130%] left-2" },
+  { label: "Coop Online", wallpaper: wallpapercoop, foreground: coopmain, popoutClass: "w-[74%] h-[130%] left-0" },
+  { label: "Deporte", wallpaper: wallpaperdeporte, foreground: deportemain, popoutClass: "w-[66%] h-[130%] left-2" },
+  { label: "Gestión", wallpaper: wallpapergestion, foreground: gestionmain, popoutClass: "w-[64%] h-[128%] left-2" },
+  { label: "MMO", wallpaper: wallpapermmo, foreground: mmonmain, popoutClass: "w-[68%] h-[132%] left-1" },
 ];
 
 export const CardCategory = () => {
   return (
     <section
       id="categorias"
-      className="cv-auto max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14"
+      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14"
     >
-      <div className="mb-6">
+      <div data-reveal-heading className="mb-10">
         <h2 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.015em] text-[#F2F2F4]">
           Categorías
         </h2>
@@ -63,39 +64,52 @@ export const CardCategory = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div
+        data-reveal-grid
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-14 sm:gap-y-16 pt-6"
+      >
         {CATEGORIES.map((category) => (
           <div
             key={category.label}
-            className="group relative h-[188px] rounded-2xl bg-[#18181B] border border-white/[0.08] hover:border-white/[0.18] overflow-hidden transition-colors duration-150"
+            data-reveal-card
+            className="group relative h-[196px] overflow-visible cursor-pointer select-none"
           >
-            <Image
-              src={category.wallpaper}
-              alt={`Fondo ${category.label}`}
-              fill
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 24vw"
-              className="object-cover opacity-55 transition-opacity duration-200 group-hover:opacity-40"
-            />
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  "linear-gradient(90deg, rgba(17,17,19,0.2) 0%, rgba(17,17,19,0.82) 100%)",
-              }}
-            />
+            {/* Fondo recortado con bordes redondeados y oscurecimiento en hover */}
+            <div className="absolute inset-0 rounded-2xl overflow-hidden bg-[#18181B] border border-white/[0.09] group-hover:border-[#3B82F6]/50 transition-colors duration-200">
+              <Image
+                src={category.wallpaper}
+                alt={`Fondo ${category.label}`}
+                fill
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 24vw"
+                className="object-cover opacity-75 transition-[filter,transform] duration-300 ease-smooth group-hover:brightness-50 group-hover:scale-[1.04]"
+              />
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(95deg, rgba(17,17,19,0.12) 0%, rgba(17,17,19,0.78) 100%)",
+                }}
+              />
+            </div>
 
-            <div className="absolute left-3 bottom-0 w-[56%] h-[88%] pointer-events-none transition-transform duration-200 ease-smooth group-hover:-translate-y-0.5">
+            {/* Personaje en efecto 3D pop-out sobresaliendo por encima del borde superior */}
+            <div
+              className={`pointer-events-none absolute bottom-0 z-10 origin-bottom transition-transform duration-300 ease-smooth group-hover:scale-[1.08] group-hover:-translate-y-1.5 ${
+                category.popoutClass ?? "w-[66%] h-[130%] left-1"
+              }`}
+            >
               <Image
                 src={category.foreground}
                 alt={category.label}
                 fill
-                sizes="(max-width: 640px) 50vw, 180px"
-                className="object-contain object-bottom"
+                sizes="(max-width: 640px) 60vw, 240px"
+                className="object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.65)]"
               />
             </div>
 
-            <div className="relative z-10 h-full flex items-center justify-end pr-5 pl-[52%] text-right">
-              <span className="font-display text-lg font-medium text-[#F2F2F4] tracking-[-0.01em]">
+            {/* Etiqueta de categoría */}
+            <div className="relative z-20 h-full flex items-center justify-end pr-5 pl-[54%] text-right">
+              <span className="font-display text-xl font-medium text-[#F2F2F4] tracking-[-0.01em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-smooth group-hover:-translate-x-1">
                 {category.label}
               </span>
             </div>

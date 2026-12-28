@@ -65,3 +65,23 @@
 .animate-toast-in {
   animation: toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes reviews-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.reviews-marquee {
+  animation: reviews-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee {
+    animation: none;
+  }
+}

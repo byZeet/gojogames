@@ -53,7 +53,7 @@ export default async function GamePage({ params }: GamePageProps) {
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-sm text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-sm text-[#D4D4D8] hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
             <span>Volver a la tienda</span>

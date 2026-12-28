@@ -27,7 +27,7 @@ export default function GameDetailActions({ game }: GameDetailActionsProps) {
           type="button"
           onClick={() => (inCart ? removeFromCart(game._id) : addToCart(game))}
           disabled={!game.stock && !inCart}
-          className={`w-full h-11 px-5 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-colors duration-150 active:scale-[0.98] ${
+          className={`w-full h-11 px-5 rounded-full font-medium text-sm flex items-center justify-center gap-2 transition-colors duration-150 active:scale-[0.98] ${
             inCart
               ? "bg-[#4CC38A]/15 border border-[#4CC38A]/40 text-[#4CC38A] hover:bg-[#4CC38A]/20"
               : game.stock
@@ -54,7 +54,7 @@ export default function GameDetailActions({ game }: GameDetailActionsProps) {
           <button
             type="button"
             onClick={handlePlayDemo}
-            className="h-10 px-4 rounded-xl bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-[#F2F2F4] text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150"
+            className="h-10 px-4 rounded-full bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-[#F2F2F4] text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150"
           >
             <Gamepad2 className="w-4 h-4 text-[#4CC38A]" strokeWidth={1.75} />
             <span>Jugar demo</span>
@@ -65,7 +65,7 @@ export default function GameDetailActions({ game }: GameDetailActionsProps) {
           type="button"
           onClick={() => toggleFavorite(game)}
           aria-pressed={favorite}
-          className={`h-10 px-4 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150 ${
+          className={`h-10 px-4 rounded-full border text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150 ${
             !game.demo_disponible ? "sm:col-span-2" : ""
           } ${
             favorite

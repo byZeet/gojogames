@@ -67,57 +67,86 @@ export const Betagames = () => {
   return (
     <section
       id="beta"
-      className="cv-auto max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8"
+      data-beta-section
+      className="relative w-full bg-[#17171B] border-y border-white/[0.07] my-24 lg:my-28 overflow-visible"
     >
-      <div className="rounded-2xl bg-[#18181B] border border-white/[0.08] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-        <div className="lg:col-span-5 relative flex items-center justify-center px-6 pt-8 pb-4 lg:py-10 bg-[#141417] lg:border-r border-white/[0.06]">
-          <div className="grid grid-cols-2 gap-3 items-center max-w-[340px] w-full">
-            <Image
-              src={controllerblack}
-              alt="Mando inalámbrico negro"
-              width={220}
-              height={220}
-              sizes="(max-width: 1024px) 40vw, 180px"
-              className="w-full h-auto object-contain"
-            />
-            <Image
-              src={controllerwhite}
-              alt="Mando inalámbrico blanco"
-              width={220}
-              height={220}
-              sizes="(max-width: 1024px) 40vw, 180px"
-              className="w-full h-auto object-contain"
-            />
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 p-6 sm:p-8 lg:p-12 space-y-5">
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#A1A1AA]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
-            <span>Programa Beta Games</span>
-          </div>
-
-          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#F2F2F4] max-w-xl leading-tight">
-            Prueba títulos antes del lanzamiento y participa en su desarrollo
-          </h2>
-
-          <p className="text-sm sm:text-base text-[#A1A1AA] max-w-lg leading-relaxed">
-            Acceso gratuito a fases cerradas para enviar comentarios directos a los
-            estudios de Hades II, Manor Lords y The Finals.
-          </p>
-
-          <div className="pt-1 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setShowPopup(true)}
-              className="h-11 px-5 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.98]"
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-0 overflow-visible">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:min-h-[320px] overflow-visible">
+          {/* Mandos grandes sobresaliendo por arriba y por abajo del banner */}
+          <div className="lg:col-span-6 relative flex items-center justify-center min-h-[210px] sm:min-h-[260px] lg:min-h-[320px] overflow-visible">
+            <div
+              data-controller-parallax="black"
+              className="relative z-10 w-[195px] sm:w-[250px] lg:w-[310px] -mb-6 sm:-mb-10 lg:-mb-14 -mr-6 sm:-mr-10 will-change-transform"
             >
-              <span>Solicitar acceso gratuito</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-            <span className="text-xs font-mono text-[#71717A]">
-              3 betas abiertas ahora
-            </span>
+              <div data-controller-float="black" className="will-change-transform">
+                <Image
+                  src={controllerblack}
+                  alt="Mando inalámbrico negro"
+                  width={340}
+                  height={340}
+                  sizes="(max-width: 640px) 195px, (max-width: 1024px) 250px, 310px"
+                  className="w-full h-auto object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.65)]"
+                />
+              </div>
+            </div>
+
+            <div
+              data-controller-parallax="white"
+              className="relative z-20 w-[205px] sm:w-[260px] lg:w-[330px] -mt-16 sm:-mt-24 lg:-mt-32 will-change-transform"
+            >
+              <div data-controller-float="white" className="will-change-transform">
+                <Image
+                  src={controllerwhite}
+                  alt="Mando inalámbrico blanco"
+                  width={360}
+                  height={360}
+                  sizes="(max-width: 640px) 205px, (max-width: 1024px) 260px, 330px"
+                  className="w-full h-auto object-contain drop-shadow-[0_28px_32px_rgba(0,0,0,0.68)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 py-4 lg:py-12 space-y-5 text-center lg:text-left">
+            <div
+              data-beta-item
+              className="inline-flex items-center gap-2 text-xs font-mono text-[#A1A1AA]"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
+              <span>Programa Beta Games</span>
+            </div>
+
+            <h2
+              data-beta-item
+              className="font-display text-2xl sm:text-3xl lg:text-[34px] font-medium tracking-[-0.02em] text-[#F2F2F4] max-w-xl mx-auto lg:mx-0 leading-[1.15]"
+            >
+              Prueba títulos antes del lanzamiento y participa en su desarrollo
+            </h2>
+
+            <p
+              data-beta-item
+              className="text-sm sm:text-base text-[#A1A1AA] max-w-lg mx-auto lg:mx-0 leading-relaxed"
+            >
+              Acceso gratuito a fases cerradas para enviar comentarios directos a los
+              estudios de Hades II, Manor Lords y The Finals.
+            </p>
+
+            <div
+              data-beta-item
+              className="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-4"
+            >
+              <button
+                type="button"
+                onClick={() => setShowPopup(true)}
+                className="h-11 px-6 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.98]"
+              >
+                <span>Solicitar acceso gratuito</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+              <span className="text-xs font-mono text-[#71717A]">
+                3 betas abiertas ahora
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -254,7 +283,7 @@ export const Betagames = () => {
 
                 <button
                   type="submit"
-                  className="w-full h-10 rounded-lg bg-[#F2F2F4] hover:bg-white text-[#111113] text-sm font-medium transition-colors active:scale-[0.98]"
+                  className="w-full h-10 rounded-full bg-[#F2F2F4] hover:bg-white text-[#111113] text-sm font-medium transition-colors active:scale-[0.98]"
                 >
                   Enviar solicitud
                 </button>

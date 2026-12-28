@@ -18,7 +18,7 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
 
   return (
     <section id="tendencias" className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-6">
-      <div className="flex items-end justify-between mb-6">
+      <div data-reveal-heading className="flex items-end justify-between mb-6">
         <div>
           <h2 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.015em] text-[#F2F2F4]">
             Nuevo y tendencias
@@ -36,7 +36,10 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
         </Link>
       </div>
 
-      <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 md:pb-0">
+      <div
+        data-reveal-grid
+        className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 md:pb-0"
+      >
         {initialGames.map((juego) => {
           const inCart = isInCart(juego._id);
           const favorite = isFavorite(juego._id);
@@ -44,6 +47,7 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
           return (
             <article
               key={juego._id}
+              data-reveal-card
               className="group min-w-[272px] sm:min-w-[300px] md:min-w-0 snap-start rounded-2xl bg-[#18181B] border border-white/[0.08] hover:border-white/[0.16] overflow-hidden flex flex-col transition-colors duration-150"
             >
               <Link
@@ -58,7 +62,7 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
                   className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-[1.03]"
                 />
                 {juego.dlc && (
-                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#111113]/85 backdrop-blur-sm border border-white/[0.1] text-[11px] font-mono text-[#A1A1AA]">
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#111113]/75 backdrop-blur-md border border-white/[0.12] text-[11px] font-mono text-white/80">
                     DLC
                   </span>
                 )}
@@ -110,7 +114,7 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
                           : `Guardar ${juego.titulo} en favoritos`
                       }
                       aria-pressed={favorite}
-                      className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 ${
+                      className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors duration-150 ${
                         favorite
                           ? "bg-[#E5484D]/15 border-[#E5484D]/35 text-[#E5484D]"
                           : "bg-[#222226] border-white/[0.08] text-[#A1A1AA] hover:text-[#F2F2F4] hover:border-white/[0.16]"
@@ -134,7 +138,7 @@ const CardGame: React.FC<CardGameProps> = ({ initialGames = [] }) => {
                           ? `Quitar ${juego.titulo} del carrito`
                           : `Añadir ${juego.titulo} al carrito`
                       }
-                      className={`h-8 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 ${
+                      className={`h-8 px-3.5 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 ${
                         inCart
                           ? "bg-[#4CC38A]/15 border-[#4CC38A]/35 text-[#4CC38A]"
                           : !juego.stock

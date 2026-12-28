@@ -119,7 +119,7 @@ const Orders = () => {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#18181B] hover:bg-[#222226] border border-white/[0.08] text-sm text-[#A1A1AA] hover:text-[#F2F2F4] transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-sm text-[#D4D4D8] hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
             <span>Volver a la tienda</span>
@@ -227,7 +227,7 @@ const Orders = () => {
                     <button
                       type="button"
                       onClick={() => generateInvoice(order)}
-                      className="h-9 px-3.5 rounded-lg bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-xs font-medium text-[#F2F2F4] inline-flex items-center gap-2 transition-colors"
+                      className="h-9 px-4 rounded-full bg-[#222226] hover:bg-[#2A2A30] border border-white/[0.08] text-xs font-medium text-[#F2F2F4] inline-flex items-center gap-2 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5 text-[#3B82F6]" strokeWidth={1.75} />
                       <span>Descargar factura PDF</span>
